@@ -2,7 +2,7 @@
 
 import Alert from '@/components/atoms/alert';
 import PageLoader from '@/components/molecules/pageLoader';
-import DashboardLayout from '@/components/templates/dashboardLayout';
+import AdminLayout from '@/components/templates/adminLayout';
 import { useLogout } from '@/hooks/useLogout';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 
@@ -15,13 +15,13 @@ export default function AdminDashboardPage() {
     if (!user) return <PageLoader />;
 
     return (
-        <DashboardLayout title="SIPADU" userName={user.name} roleLabel="Admin" onLogout={logout}>
+        <AdminLayout userName={user.name} onLogout={logout}>
             <section className="rounded-xl bg-white p-6 shadow-sm">
                 <h1 className="text-xl font-bold text-slate-900">Halo, {user.name}!</h1>
                 <p className="mt-1 text-sm text-slate-600">
                     Selamat datang di Sistem Informasi Penjadwalan Petugas Terpadu (SIPADU).
                 </p>
             </section>
-        </DashboardLayout>
+        </AdminLayout>
     );
 }

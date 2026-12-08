@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 import Spinner from './spinner';
 
-type ButtonVariant = 'primary' | 'accent' | 'outline';
+type ButtonVariant = 'primary' | 'accent' | 'outline' | 'secondary' | 'danger';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     variant?: ButtonVariant;
@@ -14,6 +14,9 @@ const variantClasses: Record<ButtonVariant, string> = {
     primary: 'bg-primary text-white hover:bg-primary-dark focus-visible:ring-primary',
     accent: 'bg-accent text-white hover:bg-accent-dark focus-visible:ring-accent',
     outline: 'border border-white/60 text-white hover:bg-white/10 focus-visible:ring-white',
+    secondary:
+        'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 focus-visible:ring-primary',
+    danger: 'bg-danger text-white hover:bg-red-700 focus-visible:ring-danger',
 };
 
 export default function Button({
