@@ -11,6 +11,7 @@ interface ScheduleTableProps {
     loading: boolean;
     onReplace: (row: ScheduleRow) => void;
     onDelete: (row: ScheduleRow) => void;
+    onViewDetail: (row: ScheduleRow) => void
 }
 
 const headCell =
@@ -23,6 +24,7 @@ export default function ScheduleTable({
     loading,
     onReplace,
     onDelete,
+    onViewDetail,
 }: ScheduleTableProps) {
     return (
         <div className="overflow-x-auto rounded-lg border border-slate-200" aria-busy={loading}>
@@ -73,11 +75,16 @@ export default function ScheduleTable({
                                 <StatusBadge status={row.status} />
                             </td>
                             <td className={cell}>
-                                {row.proof ? (
-                                    <span className="inline-flex items-center gap-1.5">
-                                        <Camera className="size-4 text-slate-600" aria-hidden="true" />
-                                        {formatTimeWit(row.proof.checkedInAt)} WIT
-                                    </span>
+                                {row.proof || row.status === 'IZIN' ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => onViewDetail(row)}
+                                        aria-label={`Lihat detail kehadiran ${row.user.name}`}
+                                        className="inline-flex items-center gap-1.5 rounded text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                    >
+                                        <Camera className="size-4" aria-hidden="true" />
+                                        {row.proof ? `${formatTimeWit(row.proof.checkedInAt)} WIT` : 'Lihat keterangan'}
+                                    </button>
                                 ) : (
                                     <span aria-label="Belum ada bukti">-</span>
                                 )}

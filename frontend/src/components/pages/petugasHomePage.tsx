@@ -1,27 +1,113 @@
 'use client';
 
+import { useState } from 'react';
 import Alert from '@/components/atoms/alert';
+import Modal from '@/components/molecules/modal';
 import PageLoader from '@/components/molecules/pageLoader';
+import AttendanceStatusCard from '@/components/organisms/attendanceStatusCard';
+import ConfirmationCard from '@/components/organisms/confirmationCard';
+import HadirForm from '@/components/organisms/hadirForm';
+import HistoryList from '@/components/organisms/historyList';
+import IzinForm from '@/components/organisms/izinForm';
+import MyScheduleCard from '@/components/organisms/myScheduleCard';
 import DashboardLayout from '@/components/templates/dashboardLayout';
 import { useLogout } from '@/hooks/useLogout';
+import { useMySchedule } from '@/hooks/useMySchedule';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
+import { useScheduleActions } from '@/hooks/useScheduleActions';
+import { myScheduleService } from '@/lib/myScheduleService';
+import type { Coordinates } from '@/types/mySchedule';
 
-// Sementara: kerangka halaman petugas. Jadwal dan konfirmasi dibuat pada langkah berikutnya.
+type ModalType = 'none' | 'hadir' | 'izin';
+
 export default function PetugasHomePage() {
-    const { user, error } = useRequireAuth({ role: 'PETUGAS' });
+    const { user, error: authError } = useRequireAuth({ role: 'PETUGAS' });
     const logout = useLogout();
+    const schedule = useMySchedule();
+    const actions = useScheduleActions(schedule.reload);
 
-    if (error) return <Alert>{error}</Alert>;
+    const [modal, setModal] = useState<ModalType>('none');
+    const [notice, setNotice] = useState<string | null>(null);
+
+    function openModal(next: ModalType) {
+        actions.clearError();
+        setNotice(null);
+        setModal(next);
+    }
+
+    function closeModal() {
+        setModal('none');
+        actions.clearError();
+    }
+
+    async function handleHadir(photo: Blob, coords: Coordinates) {
+        const current = schedule.data?.current;
+        if (!current) return;
+        const done = await actions.run(() => myScheduleService.submitHadir(current.id, photo, coords));
+        if (done) {
+            setNotice('Kehadiran Anda berhasil dicatat. Terima kasih!');
+            closeModal();
+        }
+    }
+
+    async function handleIzin(reason: string) {
+        const current = schedule.data?.current;
+        if (!current) return;
+        const done = await actions.run(() => myScheduleService.submitIzin(current.id, reason));
+        if (done) {
+            setNotice('Izin Anda berhasil dikirim.');
+            closeModal();
+        }
+    }
+
+    if (authError) return <Alert>{authError}</Alert>;
     if (!user) return <PageLoader />;
+
+    const data = schedule.data;
+    const current = data?.current ?? null;
 
     return (
         <DashboardLayout title="SIPADU" userName={user.name} roleLabel="Petugas" onLogout={logout}>
-            <section className="rounded-xl bg-white p-6 shadow-sm">
-                <h1 className="text-xl font-bold text-slate-900">Halo, {user.name}!</h1>
-                <p className="mt-1 text-sm text-slate-600">
-                    Selamat datang di Sistem Informasi Penjadwalan Petugas Terpadu (SIPADU).
-                </p>
-            </section>
+            <div className="mx-auto max-w-xl space-y-4">
+                <div>
+                    <h1 className="text-xl font-bold text-slate-900">Halo, {user.name}!</h1>
+                    <p className="text-sm text-slate-600">
+                        Selamat datang di Sistem Informasi Penjadwalan Petugas Terpadu (SIPADU)
+                    </p>
+                </div>
+
+                {notice && <Alert variant="success">{notice}</Alert>}
+                {schedule.error && <Alert>{schedule.error}</Alert>}
+                {schedule.loading && !data && <PageLoader message="Memuat jadwal..." />}
+
+                {data && !current && (
+                    <section className="rounded-2xl bg-white p-6 text-center text-sm text-slate-600 shadow-sm">
+                        Belum ada jadwal jaga untuk Anda. Jadwal akan muncul di sini setelah ditetapkan admin.
+                    </section>
+                )}
+
+                {current && (
+                    <>
+                        <MyScheduleCard assignment={current} />
+                        <ConfirmationCard
+                            assignment={current}
+                            onHadir={() => openModal('hadir')}
+                            onIzin={() => openModal('izin')}
+                        />
+                        <AttendanceStatusCard assignment={current} />
+                    </>
+                )}
+
+                {data && <HistoryList items={data.history} />}
+            </div>
+
+            <Modal open={modal === 'hadir'} title="Form Keterangan Hadir" onClose={closeModal}>
+                <HadirForm onSubmit={handleHadir} loading={actions.busy} error={actions.error} />
+            </Modal>
+
+            <Modal open={modal === 'izin'} title="Form Keterangan Izin" onClose={closeModal}>
+                <IzinForm onSubmit={handleIzin} loading={actions.busy} error={actions.error} />
+            </Modal>
         </DashboardLayout>
     );
 }

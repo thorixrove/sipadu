@@ -31,7 +31,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const { method = 'GET', body, auth = true } = options;
 
     const headers: Record<string, string> = {};
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const isForm = body instanceof FormData
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     const token = tokenStorage.getToken();
     if (auth && token) headers.Authorization = `Bearer ${token}`;
 
@@ -40,7 +41,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         response = await fetch(`${API_URL}${path}`, {
             method,
             headers,
-            body: body === undefined ? undefined : JSON.stringify(body),
+            body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
         });
     } catch {
         throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
@@ -58,4 +59,27 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
 
     return (json as ApiSuccess<T>).data;
+}
+
+// Mengambil file (misalnya foto bukti hadir) yang dilindungi token.
+export async function apiBlob(path: string): Promise<Blob> {
+    const token = tokenStorage.getToken()
+
+    let response: Response
+    try {
+        response = await fetch(`${API_URL}${path}`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
+    } catch (error) {
+        throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
+    }
+
+    if (!response.ok) {
+        if (response.status === 401) {
+            tokenStorage.clear()
+            window.location.replace(LOGIN_PATH)
+        }
+        throw new ApiError(response.status, 'File tidak dapat dimuat.')
+    }
+    return response.blob()
 }

@@ -26,6 +26,7 @@ import { scheduleService } from '@/lib/scheduleService';
 import { userService } from '@/lib/userService';
 import type { GenerateResult, GenerateScheduleInput, ScheduleRow } from '@/types/schedule';
 import type { CreatedPetugas, CreatePetugasInput } from '@/types/user';
+import AttendanceDetailPanel from '@/components/organisms/attendanceDetailPanel';
 
 const PAGE_SIZE = 10;
 
@@ -36,7 +37,8 @@ type ModalState =
     | { type: 'petugas' }
     | { type: 'reset' }
     | { type: 'replace'; row: ScheduleRow }
-    | { type: 'delete'; row: ScheduleRow };
+    | { type: 'delete'; row: ScheduleRow }
+    | { type: 'detail'; row: ScheduleRow };
 
 export default function ScheduleManagementPage() {
     const { user, error: authError } = useRequireAuth({ role: 'ADMIN' });
@@ -195,6 +197,7 @@ export default function ScheduleManagementPage() {
                         loading={schedules.loading}
                         onReplace={(row) => openModal({ type: 'replace', row })}
                         onDelete={(row) => openModal({ type: 'delete', row })}
+                        onViewDetail={(row) => openModal({ type: 'detail', row })}
                     />
                     {data && <Pagination meta={data.meta} onChange={setPage} />}
                 </section>
@@ -244,6 +247,10 @@ export default function ScheduleManagementPage() {
                     created={createdPetugas}
                     onClose={closeModal}
                 />
+            </Modal>
+
+            <Modal open={modal.type === 'detail'} title="Detail Kehadiran" onClose={closeModal}>
+                {modal.type === 'detail' && <AttendanceDetailPanel assignmentId={modal.row.id} />}
             </Modal>
 
             <ConfirmDialog
