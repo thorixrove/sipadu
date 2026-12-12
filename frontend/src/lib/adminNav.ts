@@ -8,5 +8,5 @@ export interface AdminNavItem {
 export const adminNavItems: AdminNavItem[] = [
     { label: 'Dashboard', href: '/admin/dashboard' },
     { label: 'Manajemen Jadwal', href: '/admin/jadwal' },
-    { label: 'Rekap Jadwal', href: '/admin/rekap', disabled: true },
+    { label: 'Rekap Jadwal', href: '/admin/rekap' },
 ];

@@ -1,27 +1,74 @@
 'use client';
 
+import { useState } from 'react';
 import Alert from '@/components/atoms/alert';
+import Button from '@/components/atoms/button';
+import Input from '@/components/atoms/input';
 import PageLoader from '@/components/molecules/pageLoader';
+import StatCards from '@/components/organisms/statCards';
+import TodayTable from '@/components/organisms/todayTable';
 import AdminLayout from '@/components/templates/adminLayout';
+import { useDashboard } from '@/hooks/useDashboard';
 import { useLogout } from '@/hooks/useLogout';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
+import { formatDateLong, todayWit } from '@/lib/date';
 
-// Sementara: kerangka dashboard admin. Isinya dibuat pada langkah berikutnya.
 export default function AdminDashboardPage() {
-    const { user, error } = useRequireAuth({ role: 'ADMIN' });
+    const { user, error: authError } = useRequireAuth({ role: 'ADMIN' });
     const logout = useLogout();
+    // Kosong = hari ini (ditentukan server).
+    const [date, setDate] = useState('');
+    const dashboard = useDashboard(date);
 
-    if (error) return <Alert>{error}</Alert>;
+    if (authError) return <Alert>{authError}</Alert>;
     if (!user) return <PageLoader />;
+
+    const data = dashboard.data;
+    const shownDate = data?.date ?? date;
+    const isToday = shownDate === todayWit();
 
     return (
         <AdminLayout userName={user.name} onLogout={logout}>
-            <section className="rounded-xl bg-white p-6 shadow-sm">
-                <h1 className="text-xl font-bold text-slate-900">Halo, {user.name}!</h1>
-                <p className="mt-1 text-sm text-slate-600">
-                    Selamat datang di Sistem Informasi Penjadwalan Petugas Terpadu (SIPADU).
-                </p>
-            </section>
+            <div className="mx-auto max-w-6xl space-y-5">
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-900">Halo, {user.name}!</h1>
+                    <p className="text-sm text-slate-600">
+                        Selamat datang di Sistem Informasi Penjadwalan Petugas Terpadu (SIPADU)
+                    </p>
+                </div>
+
+                {dashboard.error && <Alert>{dashboard.error}</Alert>}
+                {data && <StatCards totals={data.totals} />}
+
+                <section
+                    className="space-y-3 rounded-xl bg-white p-4 shadow-sm sm:p-5"
+                    aria-labelledby="today-title"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 id="today-title" className="text-lg font-semibold text-primary">
+                                {isToday ? 'Daftar Petugas Hari Ini' : 'Daftar Petugas'}
+                            </h2>
+                            {shownDate && <p className="text-sm text-slate-600">{formatDateLong(shownDate)}</p>}
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Input
+                                type="date"
+                                aria-label="Pilih tanggal"
+                                className="w-auto"
+                                value={shownDate}
+                                onChange={(event) => event.target.value && setDate(event.target.value)}
+                            />
+                            {date !== '' && !isToday && (
+                                <Button variant="secondary" onClick={() => setDate('')}>
+                                    Hari ini
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                    <TodayTable items={data?.items ?? []} loading={dashboard.loading} />
+                </section>
+            </div>
         </AdminLayout>
     );
 }
