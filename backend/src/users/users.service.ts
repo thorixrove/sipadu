@@ -8,7 +8,7 @@ import { Prisma, Role } from '@prisma/client';
 import { hash } from 'bcryptjs';
 import { BCRYPT_ROUNDS } from '../common/constants/security.constant';
 import { generatePassword } from '../common/utils/password.util';
-import { normalizePhone, toUsername } from '../common/utils/phone.util';
+import { normalizePhone } from '../common/utils/phone.util';
 import { NotificationsService, PasswordDelivery } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -27,16 +27,15 @@ export class UsersService {
 
   async create(dto: CreateUserDto): Promise<{ user: PublicUser; initialPassword: string; whatsapp: PasswordDelivery }> {
     const phone = this.requirePhone(dto.phone);
-    const email = dto.email?.toLowerCase();
-    await this.assertUnique({ phone, email });
+    const username = dto.email.toLowerCase();
+    await this.assertUnique({ phone, username });
 
     const initialPassword = generatePassword();
     const user = await this.prisma.user.create({
       data: {
         name: dto.name,
         phone,
-        username: toUsername(phone),
-        email: email ?? null,
+        username,
         passwordHash: await hash(initialPassword, BCRYPT_ROUNDS),
         role: Role.PETUGAS,
       },
@@ -92,18 +91,18 @@ export class UsersService {
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.isActive !== undefined) data.isActive = dto.isActive;
 
-    const email = dto.email?.toLowerCase();
-    if (email !== undefined) data.email = email;
 
-    // Username mengikuti nomor HP, jadi ikut berubah bila nomor HP diganti.
+    // Username = email, jadi ikut berubah bila email diganti.
+    const username = dto.email?.toLowerCase();
+    if (username !== undefined) data.username = username;
+
     let phone: string | undefined;
     if (dto.phone !== undefined) {
       phone = this.requirePhone(dto.phone);
       data.phone = phone;
-      data.username = toUsername(phone);
     }
 
-    await this.assertUnique({ phone, email, excludeId: id });
+    await this.assertUnique({ phone, username, excludeId: id });
     return this.prisma.user.update({ where: { id }, data, select: publicUserSelect });
   }
 
@@ -161,13 +160,13 @@ export class UsersService {
 
   private async assertUnique(params: {
     phone?: string;
-    email?: string;
+    username?: string;
     excludeId?: string;
   }): Promise<void> {
-    const { phone, email, excludeId } = params;
+    const { phone, username, excludeId } = params;
     const conditions: Prisma.UserWhereInput[] = [];
     if (phone) conditions.push({ phone });
-    if (email) conditions.push({ email });
+    if (username) conditions.push({ username });
     if (conditions.length === 0) return;
 
     const conflict = await this.prisma.user.findFirst({

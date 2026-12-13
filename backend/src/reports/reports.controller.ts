@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, Res } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { Response } from 'express';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -9,6 +9,7 @@ import { PetugasCalendarQueryDto } from './dto/petugas-calendar-query.dto';
 import { RecapQueryDto } from './dto/recap-query.dto';
 import { RecapExportService } from './recap-export.service';
 import { RecapService } from './recap.service';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -45,7 +46,7 @@ export class ReportsController {
 
     @Get('petugas/:userId')
     getPetugasCalendar(
-        @Param('userId', ParseUUIDPipe) userId: string,
+        @Param('userId', ParseIdPipe) userId: string,
         @Query() query: PetugasCalendarQueryDto,
     ) {
         return this.dashboard.getPetugasCalendar(userId, query.period);

@@ -57,7 +57,7 @@ function Credentials({ created, onClose }: { created: CreatedPetugas; onClose: (
         <div className="space-y-4">
             <Alert variant="success">{created.user.name} berhasil ditambahkan.</Alert>
             <div className="space-y-2">
-                <CopyRow label="Username" value={created.user.username} />
+                <CopyRow label="Username (email)" value={created.user.username} />
                 <CopyRow label="Password awal" value={created.initialPassword} />
             </div>
             {created.whatsapp === 'TERKIRIM' ? (
@@ -85,9 +85,8 @@ function validate(name: string, phone: string, email: string): FormErrors {
     if (!name.trim()) errors.name = 'Nama lengkap wajib diisi.';
     if (!phone.trim()) errors.phone = 'Nomor HP wajib diisi.';
     else if (!/^[\d+\s-]{8,20}$/.test(phone.trim())) errors.phone = 'Nomor HP tidak valid.';
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        errors.email = 'Format email tidak valid.';
-    }
+    if (!email.trim()) errors.email = 'Email wajib diisi.';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = 'Format email tidak valid.';
     return errors;
 }
 
@@ -113,7 +112,7 @@ export default function AddPetugasForm({
         void onSubmit({
             name: name.trim(),
             phone: phone.trim(),
-            ...(email.trim() ? { email: email.trim() } : {}),
+            email: email.trim(),
         });
     }
 
@@ -143,7 +142,7 @@ export default function AddPetugasForm({
             />
             <FormField
                 id="petugas-email"
-                label="Email (opsional)"
+                label="Email (dipakai sebagai username)"
                 type="email"
                 autoComplete="off"
                 value={email}

@@ -6,7 +6,6 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -23,6 +22,7 @@ import { QueryUsersDto } from './dto/query-users.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersImportService } from './users-import.service';
 import { UsersService } from './users.service';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -34,7 +34,7 @@ export class UsersController {
   constructor(
     private readonly users: UsersService,
     private readonly importer: UsersImportService,
-  ) {}
+  ) { }
 
   // Route "import/..." harus berada di atas ":id" agar tidak dianggap sebagai id.
   @Get('import/template')
@@ -71,23 +71,23 @@ export class UsersController {
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
+  findOne(@Param('id', ParseIdPipe) id: string) {
     return this.users.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateUserDto) {
+  update(@Param('id', ParseIdPipe) id: string, @Body() dto: UpdateUserDto) {
     return this.users.update(id, dto);
   }
 
   @Post(':id/reset-password')
   @HttpCode(200)
-  resetPassword(@Param('id', ParseUUIDPipe) id: string) {
+  resetPassword(@Param('id', ParseIdPipe) id: string) {
     return this.users.resetPassword(id);
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseUUIDPipe) id: string) {
+  remove(@Param('id', ParseIdPipe) id: string) {
     return this.users.remove(id);
   }
 }

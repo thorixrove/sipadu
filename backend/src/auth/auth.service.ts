@@ -3,7 +3,6 @@ import { JwtService } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
 import { compare, hash, hashSync } from 'bcryptjs';
 import { BCRYPT_ROUNDS } from '../common/constants/security.constant';
-import { normalizePhone, toUsername } from '../common/utils/phone.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
@@ -55,7 +54,6 @@ export class AuthService {
                 name: true,
                 username: true,
                 phone: true,
-                email: true,
                 role: true,
                 mustChangePassword: true,
             },
@@ -80,12 +78,9 @@ export class AuthService {
         return { message: 'Password berhasil diganti.' }
     }
 
-// Petugas boleh login memakai nomor HP dalam format apa pun (0812..., +62812..., 62812...).
-  private resolveUsername(input: string): string {
-    if (/^[\d+\s-]+$/.test(input)) {
-      const phone = normalizePhone(input);
-      if (phone) return toUsername(phone);
+
+    // Username = email, jadi huruf besar/kecil tidak dibedakan.
+    private resolveUsername(input: string): string {
+        return input.trim().toLowerCase();
     }
-    return input;
-  }
 }

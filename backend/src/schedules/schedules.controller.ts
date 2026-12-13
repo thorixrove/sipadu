@@ -5,7 +5,6 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -19,6 +18,7 @@ import { ReplaceAssignmentDto } from './dto/replace-assignment.dto';
 import { ResetScheduleDto } from './dto/reset-schedule.dto';
 import { ScheduleGeneratorService } from './schedule-generator.service';
 import { SchedulesService } from './schedules.service';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 
 // Semua endpoint di sini khusus admin.
 @Roles(Role.ADMIN)
@@ -27,7 +27,7 @@ export class SchedulesController {
   constructor(
     private readonly schedules: SchedulesService,
     private readonly generator: ScheduleGeneratorService,
-  ) {}
+  ) { }
 
   @Get()
   list(@Query() query: QuerySchedulesDto) {
@@ -52,12 +52,12 @@ export class SchedulesController {
   }
 
   @Patch('assignments/:id')
-  replace(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReplaceAssignmentDto) {
+  replace(@Param('id', ParseIdPipe) id: string, @Body() dto: ReplaceAssignmentDto) {
     return this.schedules.replace(id, dto);
   }
 
   @Delete('assignments/:id')
-  remove(@Param('id', ParseUUIDPipe) id: string) {
+  remove(@Param('id', ParseIdPipe) id: string) {
     return this.schedules.remove(id);
   }
 }

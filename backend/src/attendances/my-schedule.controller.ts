@@ -4,7 +4,6 @@ import {
     Get,
     HttpCode,
     Param,
-    ParseUUIDPipe,
     Post,
     UploadedFile,
     UseInterceptors,
@@ -18,6 +17,7 @@ import { MAX_PHOTO_BYTES } from './attendance.constants';
 import { SubmitHadirDto } from './dto/submit-hadir.dto';
 import { SubmitIzinDto } from './dto/submit-izin.dto';
 import { MyScheduleService } from './my-schedule.service';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 
 // Khusus petugas: melihat jadwal sendiri, konfirmasi hadir (foto + lokasi) atau izin.
 @Roles(Role.PETUGAS)
@@ -35,7 +35,7 @@ export class MyScheduleController {
     @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: MAX_PHOTO_BYTES } }))
     hadir(
         @CurrentUser() user: AuthUser,
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', ParseIdPipe) id: string,
         @Body() dto: SubmitHadirDto,
         @UploadedFile() photo: Express.Multer.File | undefined,
     ) {
@@ -46,7 +46,7 @@ export class MyScheduleController {
     @HttpCode(200)
     izin(
         @CurrentUser() user: AuthUser,
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', ParseIdPipe) id: string,
         @Body() dto: SubmitIzinDto,
     ) {
         return this.mySchedule.submitIzin(user.id, id, dto);

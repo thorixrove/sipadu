@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
-import { emptyToUndefined, trimString } from '../../common/utils/transform.util';
+import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { trimLowerCase, trimString } from '../../common/utils/transform.util';
 
 export class CreateUserDto {
   @Transform(trimString)
@@ -15,9 +15,12 @@ export class CreateUserDto {
   @MaxLength(20)
   phone!: string;
 
-  @Transform(emptyToUndefined)
-  @IsOptional()
+
+  // Email menjadi username untuk login.
+  @Transform(trimLowerCase)
+  @IsString()
+  @IsNotEmpty({ message: 'Email wajib diisi.' })
   @IsEmail({}, { message: 'Format email tidak valid.' })
   @MaxLength(100)
-  email?: string;
+  email!: string;
 }

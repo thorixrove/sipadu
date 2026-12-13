@@ -20,7 +20,7 @@ export default function LoginForm({ onSubmit, loading, error }: LoginFormProps) 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const next: typeof errors = {};
-        if (!username.trim()) next.username = 'Username wajib diisi.';
+        if (!username.trim()) next.username = 'Email wajib diisi.';
         if (!password) next.password = 'Password wajib diisi.';
         setErrors(next);
         if (Object.keys(next).length > 0) return;
@@ -32,10 +32,10 @@ export default function LoginForm({ onSubmit, loading, error }: LoginFormProps) 
             {error && <Alert>{error}</Alert>}
             <FormField
                 id="username"
-                label="Username"
+                label="Email"
                 autoComplete="username"
                 autoCapitalize="none"
-                placeholder="Nomor HP atau username"
+                placeholder="nama@email.com"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
                 error={errors.username}

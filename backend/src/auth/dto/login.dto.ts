@@ -6,7 +6,7 @@ export class LoginDto {
   @Transform(trimString)
   @IsString()
   @IsNotEmpty({ message: 'Username wajib diisi.' })
-  @MaxLength(50)
+  @MaxLength(100)
   username!: string;
 
   @IsString()

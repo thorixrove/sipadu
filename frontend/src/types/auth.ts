@@ -15,5 +15,4 @@ export interface LoginResult {
 
 export interface AuthProfile extends AuthUser {
   phone: string;
-  email: string | null;
 }

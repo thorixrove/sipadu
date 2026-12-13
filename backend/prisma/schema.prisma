@@ -34,11 +34,10 @@ enum NotificationStatus {
 }
 
 model User {
-  id                 String               @id @default(uuid())
+  id          String   @id @default(dbgenerated("\"left\"(replace(gen_random_uuid()::text, '-'::text, ''::text), 12)"))
   name               String
   username           String               @unique
   phone              String               @unique
-  email              String?              @unique
   passwordHash       String               @map("password_hash")
   role               Role                 @default(PETUGAS)
   isActive           Boolean              @default(true) @map("is_active")

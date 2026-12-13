@@ -1,9 +1,10 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { QueryNotificationsDto } from './dto/query-notifications.dto';
 import { NotificationSchedulerService } from './notification-scheduler.service';
 import { NotificationsService } from './notifications.service';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 
 // Semua endpoint di sini khusus admin.
 @Roles(Role.ADMIN)
@@ -33,7 +34,7 @@ export class NotificationsController {
 
     @Post(':id/retry')
     @HttpCode(200)
-    retry(@Param('id', ParseUUIDPipe) id: string) {
+    retry(@Param('id', ParseIdPipe) id: string) {
         return this.notifications.retry(id);
     }
 }

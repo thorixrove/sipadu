@@ -12,7 +12,7 @@ function requireEnv(name: string): string {
 }
 
 async function main(): Promise<void> {
-  const username = requireEnv('ADMIN_USERNAME');
+  const username = requireEnv('ADMIN_USERNAME').toLowerCase();
   const password = requireEnv('ADMIN_PASSWORD');
   const name = requireEnv('ADMIN_NAME');
   const phone = requireEnv('ADMIN_PHONE');
