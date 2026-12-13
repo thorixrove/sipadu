@@ -60,6 +60,15 @@ function Credentials({ created, onClose }: { created: CreatedPetugas; onClose: (
                 <CopyRow label="Username" value={created.user.username} />
                 <CopyRow label="Password awal" value={created.initialPassword} />
             </div>
+            {created.whatsapp === 'TERKIRIM' ? (
+                <p className="text-xs text-green-700">
+                    Pesan password awal sudah diproses sistem notifikasi (lihat menu Notifikasi).
+                </p>
+            ) : (
+                <p className="text-xs font-medium text-danger">
+                    Pengiriman lewat WhatsApp gagal. Sampaikan username dan password di atas secara manual.
+                </p>
+            )}
             <p className="text-xs text-slate-600">
                 Salin dan sampaikan ke petugas sekarang. Password awal hanya ditampilkan sekali, dan petugas
                 wajib menggantinya saat login pertama.

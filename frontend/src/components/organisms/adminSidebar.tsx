@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, ClipboardList, LayoutDashboard, LogOut } from 'lucide-react';
+import { Bell, CalendarDays, ClipboardList, LayoutDashboard, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ComponentType } from 'react';
@@ -17,6 +17,7 @@ const icons: Record<string, ComponentType<{ className?: string }>> = {
     Dashboard: LayoutDashboard,
     'Manajemen Jadwal': CalendarDays,
     'Rekap Jadwal': ClipboardList,
+    Notifikasi: Bell,
 };
 
 export default function AdminSidebar({ open, onClose, onLogout }: AdminSidebarProps) {

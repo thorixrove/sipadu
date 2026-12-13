@@ -17,4 +17,6 @@ export interface CreatePetugasInput {
 export interface CreatedPetugas {
     user: PublicUser;
     initialPassword: string;
+    // Hasil pengiriman password awal ke WhatsApp petugas.
+    whatsapp: 'TERKIRIM' | 'GAGAL';
 }
