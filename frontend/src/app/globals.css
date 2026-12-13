@@ -18,3 +18,9 @@ body {
   color: #0f172a;
   background: #ffffff;
 }
+
+/* Sembunyikan ikon "tampilkan password" bawaan Edge/IE; aplikasi sudah punya tombol sendiri. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
