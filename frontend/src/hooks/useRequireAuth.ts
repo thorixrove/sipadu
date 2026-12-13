@@ -20,10 +20,26 @@ interface AuthState {
     error: string | null;
 }
 
+// Profil terakhir disimpan di memori selama tab terbuka. Halaman berikutnya langsung tampil
+// tanpa layar "Memuat..." (profil tetap diperiksa ulang ke server di latar belakang).
+let cached: { token: string; profile: AuthProfile } | null = null
+
+function readCache(role: Role | undefined, allowMustChange: boolean): AuthProfile | null {
+    const token = tokenStorage.getToken()
+    if (!cached || !token || cached.token !== token) return null
+    const { profile } = cached
+    if (profile.mustChangePassword && !allowMustChange) return null
+    if (role && profile.role !== role) return null
+    return profile
+}
+
 // Pelindung halaman: memastikan sudah login, role sesuai, dan password awal sudah diganti.
 export function useRequireAuth({ role, allowMustChange = false }: Options = {}): AuthState {
     const router = useRouter()
-    const [state, setState] = useState<AuthState>({ user: null, error: null })
+    const [state, setState] = useState<AuthState>(() => ({
+        user: readCache(role, allowMustChange),
+        error: null,
+    }))
 
     useEffect(() => {
         let active = true
@@ -37,6 +53,8 @@ export function useRequireAuth({ role, allowMustChange = false }: Options = {}):
             .getProfile()
             .then((profile) => {
                 if (!active) return
+                const token = tokenStorage.getToken()
+                if (token) cached = { token, profile }
                 if (profile.mustChangePassword && !allowMustChange) {
                     router.replace(CHANGE_PASSWORD_PATH)
                 } else if (role && profile.role !== role) {

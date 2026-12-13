@@ -32,11 +32,13 @@ export default function AdminSidebar({ open, onClose, onLogout }: AdminSidebarPr
                 open ? 'visible translate-x-0' : 'invisible -translate-x-full',
             )}
         >
-            <div className="border-b border-white/15 px-5 py-5">
-                <p className="text-[10px] font-medium uppercase tracking-wide text-white/70">
+            <div className="flex items-center gap-3 px-5 py-5">
+                {/* Ikon logo: file public/images/logo-bps-ikon.png */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/logo-bps-ikon.png" alt="Logo BPS" className="h-auto w-12 shrink-0" />
+                <p className="text-[11px] font-semibold uppercase leading-snug tracking-wide">
                     Badan Pusat Statistik Provinsi Papua Barat
                 </p>
-                <p className="mt-1 text-xl font-bold">SIPADU</p>
             </div>
 
             <nav aria-label="Menu admin" className="flex-1 space-y-1 p-3">

@@ -11,7 +11,7 @@ interface TopBarProps {
 export default function TopBar({ title, userName, roleLabel, onLogout }: TopBarProps) {
     return (
         <header className="bg-navy text-white">
-            <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="mx-auto flex max-w-8xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
                 <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{title}</p>
                     <p className="truncate text-xs text-white/70">

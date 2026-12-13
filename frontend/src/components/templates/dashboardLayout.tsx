@@ -20,7 +20,7 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-surface">
       <TopBar title={title} userName={userName} roleLabel={roleLabel} onLogout={onLogout} />
-      <main className="mx-auto max-w-5xl p-4 sm:p-6">{children}</main>
+      <main className="mx-auto max-w-8xl p-4 sm:p-6">{children}</main>
     </div>
   );
 }

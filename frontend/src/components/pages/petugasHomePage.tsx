@@ -68,7 +68,7 @@ export default function PetugasHomePage() {
 
     return (
         <DashboardLayout title="SIPADU" userName={user.name} roleLabel="Petugas" onLogout={logout}>
-            <div className="mx-auto max-w-xl space-y-4">
+            <div className="space-y-4">
                 <div>
                     <h1 className="text-xl font-bold text-slate-900">Halo, {user.name}!</h1>
                     <p className="text-sm text-slate-600">
@@ -86,19 +86,21 @@ export default function PetugasHomePage() {
                     </section>
                 )}
 
-                {current && (
-                    <>
-                        <MyScheduleCard assignment={current} />
-                        <ConfirmationCard
-                            assignment={current}
-                            onHadir={() => openModal('hadir')}
-                            onIzin={() => openModal('izin')}
-                        />
-                        <AttendanceStatusCard assignment={current} />
-                    </>
-                )}
+                <div className={`grid items-start gap-4 ${current ? 'lg:grid-cols-2' : ''}`}>
+                    {current && (
+                        <div className="space-y-4">
+                            <MyScheduleCard assignment={current} />
+                            <ConfirmationCard
+                                assignment={current}
+                                onHadir={() => openModal('hadir')}
+                                onIzin={() => openModal('izin')}
+                            />
+                            <AttendanceStatusCard assignment={current} />
+                        </div>
+                    )}
 
-                {data && <HistoryList items={data.history} />}
+                    {data && <HistoryList items={data.history} />}
+                </div>
             </div>
 
             <Modal open={modal === 'hadir'} title="Form Keterangan Hadir" onClose={closeModal}>
