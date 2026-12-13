@@ -108,6 +108,14 @@ model NotificationLog {
   sentAt    DateTime?          @map("sent_at")
   user      User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
 
+   // Pengiriman ulang: jumlah percobaan dan waktu percobaan berikutnya.
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime? @map("next_attempt_at")
+
+  
+  // Kunci unik agar notifikasi yang sama tidak pernah dibuat dua kali.
+  dedupeKey     String?   @unique @map("dedupe_key")
+
   @@index([status, createdAt])
   @@map("notification_logs")
 }

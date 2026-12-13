@@ -9,6 +9,7 @@ import { hash } from 'bcryptjs';
 import { BCRYPT_ROUNDS } from '../common/constants/security.constant';
 import { generatePassword } from '../common/utils/password.util';
 import { normalizePhone, toUsername } from '../common/utils/phone.util';
+import { NotificationsService, PasswordDelivery } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { QueryUsersDto } from './dto/query-users.dto';
@@ -20,9 +21,11 @@ export type PublicUser = Prisma.UserGetPayload<{ select: typeof publicUserSelect
 // Layanan ini hanya mengelola akun PETUGAS. Akun ADMIN tidak bisa diubah dari sini.
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) { }
 
-  async create(dto: CreateUserDto): Promise<{ user: PublicUser; initialPassword: string }> {
+  async create(dto: CreateUserDto): Promise<{ user: PublicUser; initialPassword: string; whatsapp: PasswordDelivery }> {
     const phone = this.requirePhone(dto.phone);
     const email = dto.email?.toLowerCase();
     await this.assertUnique({ phone, email });
@@ -39,7 +42,15 @@ export class UsersService {
       },
       select: publicUserSelect,
     });
-    return { user, initialPassword };
+    // Password dikirim ke WhatsApp petugas. Bila gagal, akun tetap dibuat dan password tetap ditampilkan ke admin.
+    const whatsapp = await this.notifications.sendInitialPassword({
+      userId: user.id,
+      name: user.name,
+      username: user.username,
+      phone: user.phone,
+      password: initialPassword,
+    });
+    return { user, initialPassword, whatsapp };
   }
 
   async findAll({ page, limit, search }: QueryUsersDto) {
@@ -47,12 +58,12 @@ export class UsersService {
       role: Role.PETUGAS,
       ...(search
         ? {
-            OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { username: { contains: search } },
-              { phone: { contains: search } },
-            ],
-          }
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { username: { contains: search } },
+            { phone: { contains: search } },
+          ],
+        }
         : {}),
     };
 
@@ -96,7 +107,8 @@ export class UsersService {
     return this.prisma.user.update({ where: { id }, data, select: publicUserSelect });
   }
 
-  async resetPassword(id: string): Promise<{ initialPassword: string }> {
+  async resetPassword(id: string): Promise<{ initialPassword: string; whatsapp: PasswordDelivery }> {
+    const user = await this.findPetugasOrThrow(id)
     await this.findPetugasOrThrow(id);
 
     const initialPassword = generatePassword();
@@ -104,7 +116,14 @@ export class UsersService {
       where: { id },
       data: { passwordHash: await hash(initialPassword, BCRYPT_ROUNDS), mustChangePassword: true },
     });
-    return { initialPassword };
+    const whatsapp = await this.notifications.sendInitialPassword({
+      userId: user.id,
+      name: user.name,
+      username: user.username,
+      phone: user.phone,
+      password: initialPassword,
+    });
+    return { initialPassword, whatsapp };
   }
 
   async remove(id: string): Promise<{ message: string }> {

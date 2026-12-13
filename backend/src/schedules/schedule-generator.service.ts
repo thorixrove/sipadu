@@ -31,7 +31,7 @@ interface ExistingSchedule {
 
 @Injectable()
 export class ScheduleGeneratorService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async generate(dto: GenerateScheduleDto): Promise<GenerateResult> {
     const { period } = dto;

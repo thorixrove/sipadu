@@ -1,0 +1,115 @@
+import { AttendanceStatus, NotificationType } from '@prisma/client';
+import { isPastDeadline } from '../attendances/utils/attendance-window';
+import { TODAY_REMINDER_TIME, TOMORROW_REMINDER_TIME } from './notification.constants';
+import { groupSchedule, todayReminder, tomorrowReminder } from './message-templates';
+
+export interface PlanAssignment {
+    id: string;
+    userId: string;
+    name: string;
+    phone: string;
+    isActive: boolean;
+    status: AttendanceStatus;
+    date: string;
+    startTime: string;
+    endTime: string;
+}
+
+export interface NewNotification {
+    userId: string | null;
+    type: NotificationType;
+    target: string;
+    message: string;
+    // Kunci unik: notifikasi yang sama tidak pernah dibuat dua kali.
+    dedupeKey: string;
+}
+
+export interface PlanInput {
+    now: Date;
+    today: string;
+    tomorrow: string;
+    // Semua penugasan pada hari ini dan besok.
+    assignments: PlanAssignment[];
+    groupTarget: string | null;
+    appUrl: string;
+}
+
+const WIT_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+function witMinutes(now: Date): number {
+    const shifted = new Date(now.getTime() + WIT_OFFSET_MS);
+    return shifted.getUTCHours() * 60 + shifted.getUTCMinutes();
+}
+
+function toMinutes(time: string): number {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+}
+
+// Menentukan notifikasi yang SUDAH waktunya dikirim dan belum pernah dibuat.
+// Bersifat idempoten: aman dipanggil berulang (dedupeKey mencegah pesan ganda), dan otomatis
+// menyusul bila server sempat mati atau tertidur saat jam kirim.
+export function planNotifications(input: PlanInput): NewNotification[] {
+    const { now, today, tomorrow, assignments, groupTarget, appUrl } = input;
+    const minutes = witMinutes(now);
+    const result: NewNotification[] = [];
+
+    const namesOn = (date: string) => assignments.filter((a) => a.date === date);
+
+    const dutyInput = (assignment: PlanAssignment) => ({
+        name: assignment.name,
+        date: assignment.date,
+        startTime: assignment.startTime,
+        endTime: assignment.endTime,
+        partners: namesOn(assignment.date)
+            .filter((other) => other.id !== assignment.id)
+            .map((other) => other.name),
+        appUrl,
+    });
+
+    if (minutes >= toMinutes(TODAY_REMINDER_TIME)) {
+        // Setelah batas konfirmasi, pengingat tidak ada gunanya lagi.
+        const open = namesOn(today).filter((a) => !isPastDeadline(a.date, a.startTime, now));
+
+        for (const assignment of open) {
+            if (!assignment.isActive || assignment.status !== AttendanceStatus.MENUNGGU) continue;
+            result.push({
+                userId: assignment.userId,
+                type: NotificationType.JADWAL_PRIBADI,
+                target: assignment.phone,
+                message: todayReminder(dutyInput(assignment)),
+                dedupeKey: `pribadi:${assignment.id}:hari-h`,
+            });
+        }
+
+        if (groupTarget && open.length > 0) {
+            result.push({
+                userId: null,
+                type: NotificationType.JADWAL_GRUP,
+                target: groupTarget,
+                message: groupSchedule({
+                    date: today,
+                    startTime: open[0].startTime,
+                    endTime: open[0].endTime,
+                    people: open.map((a) => ({ name: a.name, izin: a.status === AttendanceStatus.IZIN })),
+                }),
+                dedupeKey: `grup:${today}`,
+            });
+        }
+    }
+
+    if (minutes >= toMinutes(TOMORROW_REMINDER_TIME)) {
+        for (const assignment of namesOn(tomorrow)) {
+            if (!assignment.isActive || assignment.status !== AttendanceStatus.MENUNGGU) continue;
+            result.push({
+                userId: assignment.userId,
+                type: NotificationType.JADWAL_PRIBADI,
+                target: assignment.phone,
+                message: tomorrowReminder(dutyInput(assignment)),
+                dedupeKey: `pribadi:${assignment.id}:h-1`,
+            });
+        }
+    }
+
+    return result;
+}

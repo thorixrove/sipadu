@@ -1,0 +1,70 @@
+import {
+    PASSWORD_MASK,
+    formatDateId,
+    groupSchedule,
+    initialPasswordMessage,
+    todayReminder,
+    tomorrowReminder,
+} from './message-templates';
+
+const duty = {
+    name: 'Olivia',
+    date: '2026-12-08',
+    startTime: '08:00',
+    endTime: '16:00',
+    partners: ['Amelia'],
+    appUrl: 'https://sipadu.example.id',
+};
+
+describe('message-templates', () => {
+    it('format tanggal Indonesia', () => {
+        expect(formatDateId('2026-12-08')).toBe('Selasa, 8 Desember 2026');
+    });
+
+    it('pesan hari ini memuat nama, jam, rekan jaga, batas konfirmasi, dan tautan', () => {
+        const text = todayReminder(duty);
+        expect(text).toContain('Halo Olivia');
+        expect(text).toContain('*hari ini*');
+        expect(text).toContain('Selasa, 8 Desember 2026');
+        expect(text).toContain('08.00 - 16.00 WIT');
+        expect(text).toContain('Rekan jaga: Amelia');
+        expect(text).toContain('pukul 11.00 WIT');
+        expect(text).toContain('https://sipadu.example.id');
+    });
+
+    it('pesan jaga sendiri bila tidak ada rekan', () => {
+        expect(todayReminder({ ...duty, partners: [] })).toContain('Anda berjaga sendiri.');
+    });
+
+    it('pengingat besok memuat jam absen dibuka (07.00)', () => {
+        const text = tomorrowReminder(duty);
+        expect(text).toContain('*besok*');
+        expect(text).toContain('pukul 07.00 WIT');
+    });
+
+    it('pesan grup: daftar bernomor, izin diberi tanda, tanpa nomor HP', () => {
+        const text = groupSchedule({
+            date: '2026-12-08',
+            startTime: '08:00',
+            endTime: '16:00',
+            people: [
+                { name: 'Olivia', izin: false },
+                { name: 'Amelia', izin: true },
+            ],
+        });
+        expect(text).toContain('*Jadwal Jaga Selasa, 8 Desember 2026*');
+        expect(text).toContain('1. Olivia');
+        expect(text).toContain('2. Amelia (izin)');
+        expect(text).not.toMatch(/\d{9,}/);
+    });
+
+    it('pesan password memuat kredensial; versi samaran tidak memuat password asli', () => {
+        const base = { name: 'Budi', username: '081234567890', appUrl: 'https://sipadu.example.id' };
+        expect(initialPasswordMessage({ ...base, password: 'Rahasia123' })).toContain(
+            'Password awal: Rahasia123',
+        );
+        const masked = initialPasswordMessage({ ...base, password: PASSWORD_MASK });
+        expect(masked).toContain(`Password awal: ${PASSWORD_MASK}`);
+        expect(masked).not.toContain('Rahasia123');
+    });
+});

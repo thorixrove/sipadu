@@ -5,6 +5,7 @@ import ExcelJS from 'exceljs';
 import { BCRYPT_ROUNDS } from '../common/constants/security.constant';
 import { generatePassword } from '../common/utils/password.util';
 import { normalizePhone, toUsername } from '../common/utils/phone.util';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const MAX_ROWS = 200;
@@ -29,11 +30,16 @@ export interface ImportResult {
   created: number;
   failed: { row: number; reason: string }[];
   accounts: ImportedAccount[];
+  // DIPROSES = password sedang dikirim ke WhatsApp di latar belakang.
+  whatsapp: 'DIPROSES' | 'TIDAK_ADA';
 }
 
 @Injectable()
 export class UsersImportService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) { }
 
   async buildTemplate(): Promise<Buffer> {
     const workbook = new ExcelJS.Workbook();
@@ -121,10 +127,36 @@ export class UsersImportService {
     // 3. Simpan sekaligus.
     if (data.length > 0) {
       await this.prisma.user.createMany({ data, skipDuplicates: true });
+      await this.sendPasswordsInBackground(accounts)
     }
 
     failed.sort((a, b) => a.row - b.row);
-    return { totalRows: rows.length, created: data.length, failed, accounts };
+    return {
+      totalRows: rows.length,
+      created: data.length,
+      failed,
+      accounts,
+      whatsapp: data.length > 0 ? 'DIPROSES' : 'TIDAK_ADA'
+    };
+  }
+
+  // Pengiriman berjeda dan tidak ditunggu, agar impor ratusan petugas tidak membuat permintaan menggantung.
+  private async sendPasswordsInBackground(accounts: ImportedAccount[]): Promise<void> {
+    const users = await this.prisma.user.findMany({
+      where: { phone: { in: accounts.map((account) => account.phone) } },
+      select: { id: true, phone: true }
+    })
+    const idByPhone = new Map(users.map((user) => [user.phone, user.id]))
+
+    void this.notifications.sendInitialPasswords(
+      accounts.map((account) => ({
+        userId: idByPhone.get(account.phone) ?? null,
+        name: account.name,
+        username: account.username,
+        phone: account.phone,
+        password: account.initialPassword,
+      })),
+    );
   }
 
   private validateRow(
