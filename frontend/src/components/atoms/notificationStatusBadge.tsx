@@ -3,7 +3,7 @@ import type { NotificationStatus } from '@/types/notification';
 
 const meta: Record<NotificationStatus, { label: string; className: string }> = {
     SENT: { label: 'Terkirim', className: 'bg-green-100 text-green-800' },
-    PENDING: { label: 'Menunggu', className: 'bg-amber-100 text-amber-800' },
+    PENDING: { label: 'Dalam Antrean', className: 'bg-amber-100 text-amber-800' },
     FAILED: { label: 'Gagal', className: 'bg-red-100 text-red-800' },
 };
 

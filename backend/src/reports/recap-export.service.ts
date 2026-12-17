@@ -57,7 +57,7 @@ export class RecapExportService {
                 'Hadir',
                 'Izin',
                 'Tidak Hadir',
-                'Menunggu',
+                'Belum Konfirmasi',
             ]),
         );
         rows.forEach((row, index) => {

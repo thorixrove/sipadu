@@ -30,7 +30,7 @@ export class AuthService {
 
         const passwordMatches = await compare(dto.password, user?.passwordHash ?? this.dummyHash);
         if (!user || !passwordMatches || !user.isActive) {
-            throw new UnauthorizedException('Username atau password salah.');
+            throw new UnauthorizedException('Email atau password salah.');
         }
 
         const payload: JwtPayload = { sub: user.id, role: user.role }

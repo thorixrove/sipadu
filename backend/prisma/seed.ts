@@ -1,5 +1,6 @@
 import { PrismaClient, Role } from '@prisma/client';
 import { hash } from 'bcryptjs';
+import { isEmail } from 'class-validator';
 
 const prisma = new PrismaClient();
 
@@ -12,7 +13,10 @@ function requireEnv(name: string): string {
 }
 
 async function main(): Promise<void> {
-  const username = requireEnv('ADMIN_USERNAME').toLowerCase();
+  const username = requireEnv('ADMIN_EMAIL').toLowerCase();
+  if (!isEmail(username)) {
+    throw new Error('ADMIN_EMAIL harus berupa email yang valid, bukan username biasa.')
+  }
   const password = requireEnv('ADMIN_PASSWORD');
   const name = requireEnv('ADMIN_NAME');
   const phone = requireEnv('ADMIN_PHONE');

@@ -1,6 +1,6 @@
 'use client';
 
-import { Play } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import Alert from '@/components/atoms/alert';
 import Button from '@/components/atoms/button';
@@ -43,21 +43,17 @@ export default function NotificationsPage() {
         setPage(1);
     }
 
-    async function handleRun() {
+    function handleRefresh() {
         setNotice(null);
-        const result = await actions.run(() => notificationService.run());
-        if (result) {
-            setNotice(
-                `Selesai: ${result.planned} notifikasi dibuat, ${result.sent} terkirim, ${result.failed} gagal.`,
-            );
-        }
+        list.reload();
+        status.reload();
     }
 
     async function handleRetry(item: NotificationItem) {
         setNotice(null);
         const done = await actions.run(() => notificationService.retry(item.id));
         if (done)
-            setNotice('Notifikasi dimasukkan kembali ke antrean. Klik "Proses Sekarang" untuk mengirim.');
+            setNotice('Notifikasi dimasukkan kembali ke antrean dan akan dikirim otomatis pada putaran berikutnya (maksimal 5 menit).');
     }
 
     if (authError) return <Alert>{authError}</Alert>;
@@ -69,10 +65,15 @@ export default function NotificationsPage() {
         <AdminLayout userName={user.name} onLogout={logout}>
             <div className="mx-auto max-w-6xl space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-bold text-primary">Notifikasi WhatsApp</h1>
-                    <Button onClick={handleRun} loading={actions.busy}>
-                        <Play className="size-4" aria-hidden="true" />
-                        Proses Sekarang
+                    <div>
+                        <h1 className="text-2xl font-bold text-primary">Notifikasi WhatsApp</h1>
+                        <p className="mt-0.5 text-sm text-slate-600">
+                            Pesan dikirim otomatis oleh sistem setiap 5 menit. Tidak perlu diproses manual.
+                        </p>
+                    </div>
+                    <Button variant="secondary" onClick={handleRefresh} loading={list.loading}>
+                        <RefreshCw className="size-4" aria-hidden="true" />
+                        Muat Ulang
                     </Button>
                 </div>
 
@@ -100,7 +101,7 @@ export default function NotificationsPage() {
                                 }
                             >
                                 <option value="">Semua status</option>
-                                <option value="PENDING">Menunggu</option>
+                                <option value="PENDING">Dalam Antrean</option>
                                 <option value="SENT">Terkirim</option>
                                 <option value="FAILED">Gagal</option>
                             </Select>

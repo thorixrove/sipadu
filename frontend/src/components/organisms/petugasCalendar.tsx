@@ -15,7 +15,7 @@ const statusStyle: Record<AttendanceStatus, { label: string; className: string }
     HADIR: { label: 'Hadir', className: 'bg-success text-white hover:bg-green-600' },
     IZIN: { label: 'Izin', className: 'bg-warning text-slate-900 hover:bg-amber-400' },
     TIDAK_HADIR: { label: 'Tidak Hadir', className: 'bg-danger text-white hover:bg-red-700' },
-    MENUNGGU: { label: 'Menunggu', className: 'bg-slate-300 text-slate-800 hover:bg-slate-400' },
+    MENUNGGU: { label: 'Belum Konfirmasi', className: 'bg-slate-300 text-slate-800 hover:bg-slate-400' },
 };
 
 export const calendarLegend = (Object.keys(statusStyle) as AttendanceStatus[]).map((status) => ({

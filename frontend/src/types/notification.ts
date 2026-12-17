@@ -25,11 +25,6 @@ export interface NotificationStatusInfo {
     failed: number;
 }
 
-export interface RunResult {
-    planned: number;
-    sent: number;
-    failed: number;
-}
 
 export interface NotificationFilters {
     status: NotificationStatus | '';

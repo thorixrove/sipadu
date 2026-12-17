@@ -5,7 +5,7 @@ const meta: Record<AttendanceStatus, { label: string; className: string }> = {
     HADIR: { label: 'Hadir', className: 'bg-green-100 text-green-800' },
     IZIN: { label: 'Izin', className: 'bg-blue-100 text-blue-800' },
     TIDAK_HADIR: { label: 'Tidak Hadir', className: 'bg-red-100 text-red-800' },
-    MENUNGGU: { label: 'Menunggu', className: 'bg-slate-100 text-slate-700' },
+    MENUNGGU: { label: 'Belum Konfirmasi', className: 'bg-slate-100 text-slate-700' },
 };
 
 export default function StatusBadge({ status }: { status: AttendanceStatus }) {

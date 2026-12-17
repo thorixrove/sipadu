@@ -44,7 +44,7 @@ export default function RecapTable({ rows, offset, loading, onViewDetail }: Reca
                             Tidak Hadir
                         </th>
                         <th scope="col" className={headCell}>
-                            Menunggu
+                            Belum Konfirmasi
                         </th>
                         <th scope="col" className={headCell}>
                             Detail

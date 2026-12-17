@@ -35,7 +35,7 @@ export default function NotificationStatusCard({ info }: { info: NotificationSta
                     value={info.groupConfigured ? 'Terkonfigurasi' : 'Belum diatur'}
                     hint={info.groupConfigured ? undefined : 'Isi WHATSAPP_GROUP_ID di .env backend'}
                 />
-                <Item label="Menunggu" value={String(info.pending)} />
+                <Item label="Dalam Antrean" value={String(info.pending)} hint='Dikirim otomatis tiap 5 menit' />
                 <Item label="Gagal" value={String(info.failed)} />
             </div>
         </div>

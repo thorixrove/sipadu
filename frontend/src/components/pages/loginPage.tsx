@@ -10,7 +10,7 @@ export default function LoginPage() {
     useRedirectIfAuthenticated();
 
     return (
-        <AuthLayout>
+        <AuthLayout title="Selamat Datang" subtitle="Masuk dengan email dan password Anda.">
             <LoginForm onSubmit={submit} loading={loading} error={error} />
         </AuthLayout>
     );

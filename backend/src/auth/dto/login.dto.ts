@@ -1,11 +1,12 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { trimString } from '../../common/utils/transform.util';
+import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { trimLowerCase } from '../../common/utils/transform.util';
 
 export class LoginDto {
-  @Transform(trimString)
+  @Transform(trimLowerCase)
   @IsString()
-  @IsNotEmpty({ message: 'Username wajib diisi.' })
+  @IsNotEmpty({ message: 'Email wajib diisi.' })
+  @IsEmail({}, { message: 'Format email tidak valid.' })
   @MaxLength(100)
   username!: string;
 
