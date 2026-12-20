@@ -74,7 +74,7 @@ export default function PetugasHomePage() {
 
     const data = schedule.data;
     const current = data?.current ?? null;
-    const hasHistory = (data?.history.length ?? 0) > 0;
+
 
     return (
         <DashboardLayout title="SIPADU" userName={user.name} roleLabel="Petugas" onLogout={logout}>
@@ -96,7 +96,7 @@ export default function PetugasHomePage() {
                     </section>
                 )}
 
-                <div className={`grid items-start gap-4 ${current && hasHistory ? 'lg:grid-cols-2' : ''}`}>
+                <div className="space-y-4">
                     {current && (
                         <div className="space-y-4">
                             <MyScheduleCard assignment={current} />

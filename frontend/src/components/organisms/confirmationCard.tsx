@@ -2,6 +2,7 @@ import { Info } from 'lucide-react';
 import ActionButton from '@/components/atoms/actionButton';
 import { formatTimeWit } from '@/lib/date';
 import type { MyAssignment } from '@/types/mySchedule';
+import ConfirmedNotice from '@/components/organisms/confirmedNotice';
 
 interface ConfirmationCardProps {
     assignment: MyAssignment;
@@ -11,6 +12,9 @@ interface ConfirmationCardProps {
 
 export default function ConfirmationCard({ assignment, onHadir, onIzin }: ConfirmationCardProps) {
     const { actions } = assignment;
+    const confirmed = !actions.canHadir && !actions.canIzin && assignment.status !== 'MENUNGGU';
+
+    if (confirmed) return <ConfirmedNotice status={assignment.status} />;
 
     return (
         <section

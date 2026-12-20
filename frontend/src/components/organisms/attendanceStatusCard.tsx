@@ -2,7 +2,7 @@
 
 import StatusBadge from '@/components/atoms/statusBadge';
 import { useAuthedImage } from '@/hooks/useAuthedImage';
-import { formatDateLong, formatTimeWit } from '@/lib/date';
+import { formatTimeWit } from '@/lib/date';
 import type { MyAssignment } from '@/types/mySchedule';
 
 export default function AttendanceStatusCard({ assignment }: { assignment: MyAssignment }) {
@@ -13,18 +13,31 @@ export default function AttendanceStatusCard({ assignment }: { assignment: MyAss
             <h2 id="status-title" className="text-lg font-semibold text-slate-900">
                 Status Kehadiran Saya
             </h2>
-            <div className="mt-3 flex items-center gap-4">
-                <div className="min-w-0 flex-1 space-y-1 text-sm text-slate-700">
-                    <StatusBadge status={assignment.status} />
-                    <p>{formatDateLong(assignment.date)}</p>
-                    {assignment.checkedInAt && <p>Jam masuk: {formatTimeWit(assignment.checkedInAt)} WIT</p>}
+            <div className="mt-2 flex items-center gap-4">
+                <dl className="min-w-0 flex-1 divide-y divide-slate-100 text-sm">
+                    <div className="flex items-center justify-between gap-3 py-2">
+                        <dt className="text-slate-500">Status</dt>
+                        <dd><StatusBadge status={assignment.status} /></dd>
+                    </div>
+                    {assignment.checkedInAt && (
+                        <div className="flex items-center justify-between gap-3 py-2">
+                            <dt className="text-slate-500">Jam masuk</dt>
+                            <dd className="font-semibold text-slate-900">{formatTimeWit(assignment.checkedInAt)} WIT</dd>
+                        </div>
+                    )}
                     {assignment.izinReason && (
-                        <p className="break-words">Keterangan: {assignment.izinReason}</p>
+                        <div className="flex justify-between gap-3 py-2">
+                            <dt className="shrink-0 text-slate-500">Keterangan</dt>
+                            <dd className="break-words text-right text-slate-900">{assignment.izinReason}</dd>
+                        </div>
                     )}
                     {assignment.replacement && (
-                        <p className="break-words">Usulan pengganti: {assignment.replacement}</p>
+                        <div className="flex justify-between gap-3 py-2">
+                            <dt className="shrink-0 text-slate-500">Usulan pengganti</dt>
+                            <dd className="break-words text-right text-slate-900">{assignment.replacement}</dd>
+                        </div>
                     )}
-                </div>
+                </dl>
                 {assignment.hasPhoto && (
                     <div className="size-20 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                         {photo.url ? (
