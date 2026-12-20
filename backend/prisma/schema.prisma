@@ -46,8 +46,21 @@ model User {
   updatedAt          DateTime             @updatedAt @map("updated_at")
   assignments        ScheduleAssignment[]
   notifications      NotificationLog[]
+  categoryId         String?              @map("category_id")
+  category           Category?            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 
+  @@index([categoryId])
   @@map("users")
+}
+
+// Kategori petugas (PST, TESTEGA, POJOK STATISTIK, SATPAM, dst). Akun ADMIN tidak punya kategori.
+model Category {
+  id        String   @id @default(dbgenerated("\"left\"(replace(gen_random_uuid()::text, '-'::text, ''::text), 12)"))
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  users     User[]
+
+  @@map("categories")
 }
 
 // Satu baris = satu hari jaga (shift 08.00-16.00).
