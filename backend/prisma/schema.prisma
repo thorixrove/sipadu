@@ -25,6 +25,7 @@ enum NotificationType {
   JADWAL_PRIBADI
   JADWAL_GRUP
   PASSWORD_AWAL
+  IZIN_ADMIN
 }
 
 enum NotificationStatus {
@@ -34,7 +35,7 @@ enum NotificationStatus {
 }
 
 model User {
-  id          String   @id @default(dbgenerated("\"left\"(replace(gen_random_uuid()::text, '-'::text, ''::text), 12)"))
+  id                 String               @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
   name               String
   username           String               @unique
   phone              String               @unique
@@ -44,7 +45,8 @@ model User {
   mustChangePassword Boolean              @default(true) @map("must_change_password")
   createdAt          DateTime             @default(now()) @map("created_at")
   updatedAt          DateTime             @updatedAt @map("updated_at")
-  assignments        ScheduleAssignment[]
+  assignments        ScheduleAssignment[] @relation("AssignmentUser")
+  proposedFor        ScheduleAssignment[] @relation("ReplacementProposal")
   notifications      NotificationLog[]
   categoryId         String?              @map("category_id")
   category           Category?            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -55,9 +57,9 @@ model User {
 
 // Kategori petugas (PST, TESTEGA, POJOK STATISTIK, SATPAM, dst). Akun ADMIN tidak punya kategori.
 model Category {
-  id        String   @id @default(dbgenerated("\"left\"(replace(gen_random_uuid()::text, '-'::text, ''::text), 12)"))
-  name      String   @unique
-  createdAt DateTime @default(now()) @map("created_at")
+  id        String     @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
+  name      String     @unique
+  createdAt DateTime   @default(now()) @map("created_at")
   users     User[]
   schedules Schedule[]
 
@@ -69,7 +71,7 @@ model Schedule {
   id          String               @id @default(uuid())
   date        DateTime             @db.Date
   categoryId  String               @map("category_id")
-  startTime  String               @default("08:00") @map("start_time")
+  startTime   String               @default("08:00") @map("start_time")
   endTime     String               @default("16:00") @map("end_time")
   createdAt   DateTime             @default(now()) @map("created_at")
   category    Category             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -84,17 +86,20 @@ model Schedule {
 // Penugasan petugas pada satu jadwal (2 petugas per hari).
 // "period" berformat YYYY-MM, dipakai untuk aturan maksimal 1 jaga per petugas per bulan.
 model ScheduleAssignment {
-  id          String           @id @default(uuid())
-  scheduleId  String           @map("schedule_id")
-  userId      String           @map("user_id")
-  period      String
-  status      AttendanceStatus @default(MENUNGGU)
-  confirmedAt DateTime?        @map("confirmed_at")
-  izinReason  String?          @map("izin_reason")
-  createdAt   DateTime         @default(now()) @map("created_at")
-  schedule    Schedule         @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
-  user        User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  attendance  Attendance?
+  id            String           @id @default(uuid())
+  scheduleId    String           @map("schedule_id")
+  userId        String           @map("user_id")
+  period        String
+  status        AttendanceStatus @default(MENUNGGU)
+  confirmedAt   DateTime?        @map("confirmed_at")
+  izinReason    String?          @map("izin_reason")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  schedule      Schedule         @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  user          User             @relation("AssignmentUser", fields: [userId], references: [id], onDelete: Restrict)
+  attendance    Attendance?
+  // Usulan pengganti dari petugas yang mengajukan izin (keputusan akhir ada di admin).
+  replacementId String?          @map("replacement_id")
+  replacement   User?            @relation("ReplacementProposal", fields: [replacementId], references: [id], onDelete: SetNull)
 
   @@unique([scheduleId, userId])
   @@index([userId, period])
@@ -126,13 +131,12 @@ model NotificationLog {
   sentAt    DateTime?          @map("sent_at")
   user      User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-   // Pengiriman ulang: jumlah percobaan dan waktu percobaan berikutnya.
+  // Pengiriman ulang: jumlah percobaan dan waktu percobaan berikutnya.
   attempts      Int       @default(0)
   nextAttemptAt DateTime? @map("next_attempt_at")
 
-  
   // Kunci unik agar notifikasi yang sama tidak pernah dibuat dua kali.
-  dedupeKey     String?   @unique @map("dedupe_key")
+  dedupeKey String? @unique @map("dedupe_key")
 
   @@index([status, createdAt])
   @@map("notification_logs")

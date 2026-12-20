@@ -5,6 +5,7 @@ export const myAssignmentSelect = {
     id: true,
     status: true,
     izinReason: true,
+    replacement: { select: { name: true } },
     schedule: {
         select: {
             date: true,

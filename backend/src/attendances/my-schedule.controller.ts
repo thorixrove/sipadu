@@ -30,6 +30,12 @@ export class MyScheduleController {
         return this.mySchedule.get(user.id);
     }
 
+    // Rekan yang boleh diusulkan sebagai pengganti saat mengajukan izin.
+    @Get(':id/replacements')
+    replacements(@CurrentUser() user: AuthUser, @Param('id', ParseIdPipe) id: string) {
+        return this.mySchedule.replacementCandidates(user.id, id);
+    }
+
     @Post(':id/hadir')
     @HttpCode(200)
     @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: MAX_PHOTO_BYTES } }))

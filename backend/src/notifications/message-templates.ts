@@ -80,6 +80,30 @@ export function groupSchedule({
     ].join('\n');
 }
 
+export interface IzinAdminMessageInput {
+    petugas: string;
+    category: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    reason: string;
+    replacement: string | null;
+    appUrl: string;
+}
+
+// Pesan ke admin: ada petugas yang mengajukan izin, jadwal perlu disesuaikan.
+export function izinAdminMessage(input: IzinAdminMessageInput): string {
+    return [
+        `*Pengajuan Izin* - ${input.petugas} (${input.category})`,
+        `Jadwal: ${formatDateId(input.date)}, pukul ${clock(input.startTime)} - ${clock(input.endTime)} WIT`,
+        `Alasan: ${input.reason}`,
+        `Usulan pengganti: ${input.replacement ?? 'belum ada'}`,
+        '',
+        `Mohon sesuaikan jadwal secara manual di ${input.appUrl}`,
+    ].join('\n');
+}
+
+
 export interface PasswordMessageInput {
     name: string;
     username: string;

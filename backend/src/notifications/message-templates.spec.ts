@@ -3,6 +3,7 @@ import {
     formatDateId,
     groupSchedule,
     initialPasswordMessage,
+    izinAdminMessage,
     todayReminder,
     tomorrowReminder,
 } from './message-templates';
@@ -40,6 +41,24 @@ describe('message-templates', () => {
         const text = tomorrowReminder(duty);
         expect(text).toContain('*besok*');
         expect(text).toContain('pukul 07.00 WIT');
+    });
+
+    it('pesan izin untuk admin memuat petugas, kategori, alasan, dan usulan pengganti', () => {
+        const base = {
+            petugas: 'Olivia',
+            category: 'PST',
+            date: '2026-12-08',
+            startTime: '08:00',
+            endTime: '16:00',
+            reason: 'Anak sakit',
+            appUrl: 'https://sipadu.example.id',
+        };
+        const withProposal = izinAdminMessage({ ...base, replacement: 'Amelia' });
+        expect(withProposal).toContain('*Pengajuan Izin* - Olivia (PST)');
+        expect(withProposal).toContain('Alasan: Anak sakit');
+        expect(withProposal).toContain('Usulan pengganti: Amelia');
+        expect(withProposal).toContain('https://sipadu.example.id');
+        expect(izinAdminMessage({ ...base, replacement: null })).toContain('Usulan pengganti: belum ada');
     });
 
     it('pesan grup memuat nama kategori bila diberikan', () => {

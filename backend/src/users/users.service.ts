@@ -16,6 +16,7 @@ import { QueryUsersDto } from './dto/query-users.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { publicUserSelect } from './users.select';
 import { FilterUsersDto } from './dto/filter-users.dto';
+import { toDbDate, todayWit } from '../common/utils/date.util';
 
 export type PublicUser = Prisma.UserGetPayload<{ select: typeof publicUserSelect }>;
 
@@ -86,7 +87,7 @@ export class UsersService {
   }
 
   async update(id: string, dto: UpdateUserDto): Promise<PublicUser> {
-    await this.findPetugasOrThrow(id);
+    const current = await this.findPetugasOrThrow(id);
 
     const data: Prisma.UserUpdateInput = {};
     if (dto.name !== undefined) data.name = dto.name;
@@ -105,6 +106,7 @@ export class UsersService {
 
     if (dto.categoryId !== undefined) {
       await this.assertCategory(dto.categoryId);
+      if (dto.categoryId !== current.category?.id) await this.assertNoUpcomingDuty(id);
       data.category = { connect: { id: dto.categoryId } };
     }
 
@@ -161,6 +163,18 @@ export class UsersService {
         }
         : {}),
     };
+  }
+
+  // Jadwal dimiliki kategori, jadi petugas yang masih punya jadwal mendatang tidak boleh pindah kategori.
+  private async assertNoUpcomingDuty(userId: string): Promise<void> {
+    const upcoming = await this.prisma.scheduleAssignment.count({
+      where: { userId, schedule: { date: { gte: toDbDate(todayWit()) } } },
+    });
+    if (upcoming > 0) {
+      throw new ConflictException(
+        `Petugas masih punya ${upcoming} jadwal mendatang. Hapus atau ganti jadwalnya dulu sebelum pindah kategori.`,
+      );
+    }
   }
 
   private async assertCategory(id: string): Promise<void> {

@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { Role, AttendanceStatus, } from '@prisma/client';
 import {
   currentPeriod,
   datesInPeriod,
@@ -83,7 +83,8 @@ export class ScheduleGeneratorService {
       where: { role: Role.PETUGAS, isActive: true, categoryId, id: { notIn: [...busyUserIds] } },
       select: { id: true },
     });
-    const lastDuty = await this.findLastDutyDates(
+
+    const history = await this.findDutyHistory(
       petugas.map((user) => user.id),
       start,
     );
@@ -92,7 +93,8 @@ export class ScheduleGeneratorService {
       slots,
       candidates: petugas.map((user) => ({
         id: user.id,
-        lastDutyDate: lastDuty.get(user.id) ?? null,
+        lastDutyDate: history.get(user.id)?.lastDate ?? null,
+        dutyCount: history.get(user.id)?.count ?? 0,
       })),
     });
     await this.persist(plan.days, existingByDate, period, categoryId);
@@ -126,17 +128,30 @@ export class ScheduleGeneratorService {
     );
   }
 
-  private async findLastDutyDates(userIds: string[], before: Date): Promise<Map<string, string>> {
+  // Riwayat jaga 12 bulan sebelum periode ini: tanggal terakhir dan jumlahnya. Izin tidak dihitung
+  // karena tugasnya dialihkan. Dipakai agar beban jaga merata antarpetugas.
+  private async findDutyHistory(
+    userIds: string[],
+    before: Date,
+  ): Promise<Map<string, { lastDate: string; count: number }>> {
+    const since = new Date(before);
+    since.setUTCFullYear(since.getUTCFullYear() - 1);
     const past = await this.prisma.scheduleAssignment.findMany({
-      where: { userId: { in: userIds }, schedule: { date: { lt: before } } },
+      where: {
+        userId: { in: userIds },
+        status: { not: AttendanceStatus.IZIN },
+        schedule: { date: { gte: since, lt: before } },
+      },
       select: { userId: true, schedule: { select: { date: true } } },
       orderBy: { schedule: { date: 'desc' } },
     });
-    const lastDuty = new Map<string, string>();
+    const history = new Map<string, { lastDate: string; count: number }>();
     for (const row of past) {
-      if (!lastDuty.has(row.userId)) lastDuty.set(row.userId, fromDbDate(row.schedule.date));
+      const entry = history.get(row.userId);
+      if (entry) entry.count += 1;
+      else history.set(row.userId, { lastDate: fromDbDate(row.schedule.date), count: 1 });
     }
-    return lastDuty;
+    return history;
   }
 
   private async persist(

@@ -29,6 +29,7 @@ export interface ScheduleRow {
     endTime: string;
     status: AttendanceStatus;
     izinReason: string | null;
+    replacement: { id: string; name: string } | null;
     user: { id: string; name: string; phone: string; username: string };
     proof: { checkedInAt: Date } | null;
 }
@@ -41,6 +42,7 @@ function toRow(record: AssignmentRecord): ScheduleRow {
         endTime: record.schedule.endTime,
         status: record.status,
         izinReason: record.izinReason,
+        replacement: record.replacement,
         user: record.user,
         proof: record.attendance,
     };
@@ -83,6 +85,7 @@ export class SchedulesService {
             throw new BadRequestException('Tanggal tidak valid.');
         }
         await this.requireActivePetugas(dto.userId, dto.categoryId);
+        await this.assertNoSameDay(dto.userId, dto.date);
 
         const scheduleKey = { date: toDbDate(dto.date), categoryId: dto.categoryId };
         const schedule = await this.prisma.schedule.findUnique({
@@ -123,7 +126,7 @@ export class SchedulesService {
                 userId: true,
                 period: true,
                 scheduleId: true,
-                schedule: { select: { categoryId: true } },
+                schedule: { select: { categoryId: true, date: true } },
                 attendance: { select: { id: true } },
             },
         });
@@ -137,6 +140,7 @@ export class SchedulesService {
             throw new BadRequestException('Petugas yang dipilih sama dengan petugas saat ini.');
         }
         await this.requireActivePetugas(dto.userId, current.schedule.categoryId);
+        await this.assertNoSameDay(dto.userId, fromDbDate(current.schedule.date));
 
         const sameDay = await this.prisma.scheduleAssignment.findFirst({
             where: { scheduleId: current.scheduleId, userId: dto.userId },
@@ -153,6 +157,7 @@ export class SchedulesService {
                 status: AttendanceStatus.MENUNGGU,
                 confirmedAt: null,
                 izinReason: null,
+                replacementId: null,
             },
             select: assignmentSelect,
         });
@@ -214,6 +219,16 @@ export class SchedulesService {
         if (!user.isActive) throw new BadRequestException('Petugas tidak aktif.');
         if (user.categoryId !== categoryId) {
             throw new BadRequestException('Petugas bukan anggota kategori jadwal ini.');
+        }
+    }
+
+    // Satu petugas tidak boleh punya dua jadwal pada tanggal yang sama (kategori mana pun).
+    private async assertNoSameDay(userId: string, date: string): Promise<void> {
+        const clash = await this.prisma.scheduleAssignment.count({
+            where: { userId, schedule: { date: toDbDate(date) } },
+        });
+        if (clash > 0) {
+            throw new ConflictException('Petugas sudah memiliki jadwal pada tanggal tersebut.');
         }
     }
 

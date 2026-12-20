@@ -2,14 +2,17 @@ import {
     BadRequestException,
     ConflictException,
     Injectable,
+    Logger,
     NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AttendanceStatus } from '@prisma/client';
+import { AttendanceStatus, NotificationType, Prisma, Role } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { ClockService } from '../common/clock/clock.service';
 import { fromDbDate, toDbDate } from '../common/utils/date.util';
 import { distanceMeters } from '../common/utils/geo.util';
+import { izinAdminMessage } from '../notifications/message-templates';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { DEFAULT_OFFICE_RADIUS_METERS } from './attendance.constants';
@@ -27,17 +30,34 @@ interface OfficeArea {
     radiusMeters: number;
 }
 
+// Penugasan milik petugas yang masih menunggu konfirmasi (dipakai alur izin).
+interface PendingAssignment {
+    scheduleId: string;
+    user: { name: string };
+    schedule: {
+        date: Date;
+        startTime: string;
+        endTime: string;
+        categoryId: string;
+        category: { name: string };
+    };
+}
+
 @Injectable()
 export class MyScheduleService {
+    private readonly logger = new Logger(MyScheduleService.name);
     private readonly office: OfficeArea | null;
+    private readonly appUrl: string;
 
     constructor(
         private readonly prisma: PrismaService,
         private readonly clock: ClockService,
         private readonly storage: StorageService,
+        private readonly notifications: NotificationsService,
         config: ConfigService,
     ) {
         this.office = this.readOffice(config);
+        this.appUrl = config.get<string>('FRONTEND_URL') ?? '';
     }
 
     async get(userId: string) {
@@ -134,11 +154,31 @@ export class MyScheduleService {
             throw new BadRequestException('Batas konfirmasi sudah lewat.');
         }
 
+        const replacement = dto.replacementId
+            ? await this.resolveReplacement(userId, assignment, dto.replacementId)
+            : null;
+
         await this.prisma.scheduleAssignment.update({
             where: { id },
-            data: { status: AttendanceStatus.IZIN, izinReason: dto.reason, confirmedAt: now },
+            data: {
+                status: AttendanceStatus.IZIN,
+                izinReason: dto.reason,
+                confirmedAt: now,
+                replacementId: replacement?.id ?? null,
+            },
         });
-        return { id, status: AttendanceStatus.IZIN, izinReason: dto.reason };
+        await this.notifyAdmins(id, assignment, dto.reason, replacement?.name ?? null);
+        return { id, status: AttendanceStatus.IZIN, izinReason: dto.reason, replacement };
+    }
+
+    // Rekan yang boleh diusulkan sebagai pengganti: petugas aktif sekategori yang belum berjaga pada tanggal itu.
+    async replacementCandidates(userId: string, id: string) {
+        const assignment = await this.findOwnPending(userId, id);
+        return this.prisma.user.findMany({
+            where: this.eligibleReplacementWhere(userId, assignment),
+            select: { id: true, name: true },
+            orderBy: { name: 'asc' },
+        });
     }
 
     private async findOwnPending(userId: string, id: string) {
@@ -146,7 +186,17 @@ export class MyScheduleService {
             where: { id, userId },
             select: {
                 status: true,
-                schedule: { select: { date: true, startTime: true } },
+                scheduleId: true,
+                user: { select: { name: true } },
+                schedule: {
+                    select: {
+                        date: true,
+                        startTime: true,
+                        endTime: true,
+                        categoryId: true,
+                        category: { select: { name: true } },
+                    },
+                },
             },
         });
         if (!assignment) throw new NotFoundException('Jadwal tidak ditemukan.');
@@ -157,6 +207,67 @@ export class MyScheduleService {
             throw new ConflictException('Anda sudah mengonfirmasi jadwal ini.');
         }
         return assignment;
+    }
+
+    private eligibleReplacementWhere(userId: string, assignment: PendingAssignment): Prisma.UserWhereInput {
+        return {
+            role: Role.PETUGAS,
+            isActive: true,
+            categoryId: assignment.schedule.categoryId,
+            id: { not: userId },
+            // Yang sudah punya jadwal pada tanggal itu tidak bisa menggantikan (mencegah jadwal bentrok).
+            assignments: { none: { schedule: { date: assignment.schedule.date } } },
+        };
+    }
+
+    private async resolveReplacement(userId: string, assignment: PendingAssignment, replacementId: string) {
+        const found = await this.prisma.user.findFirst({
+            where: { ...this.eligibleReplacementWhere(userId, assignment), id: replacementId },
+            select: { id: true, name: true },
+        });
+        if (!found) {
+            throw new BadRequestException(
+                'Pengganti tidak memenuhi syarat: harus petugas aktif sekategori yang belum berjaga pada tanggal tersebut.',
+            );
+        }
+        return found;
+    }
+
+    // Memberi tahu semua admin lewat WhatsApp agar jadwal disesuaikan manual.
+    private async notifyAdmins(
+        assignmentId: string,
+        assignment: PendingAssignment,
+        reason: string,
+        replacement: string | null,
+    ): Promise<void> {
+        try {
+            const admins = await this.prisma.user.findMany({
+                where: { role: Role.ADMIN, isActive: true },
+                select: { id: true, phone: true },
+            });
+            const message = izinAdminMessage({
+                petugas: assignment.user.name,
+                category: assignment.schedule.category.name,
+                date: fromDbDate(assignment.schedule.date),
+                startTime: assignment.schedule.startTime,
+                endTime: assignment.schedule.endTime,
+                reason,
+                replacement,
+                appUrl: this.appUrl,
+            });
+            await this.notifications.enqueue(
+                admins.map((admin) => ({
+                    userId: admin.id,
+                    type: NotificationType.IZIN_ADMIN,
+                    target: admin.phone,
+                    message,
+                    dedupeKey: `izin:${assignmentId}:${admin.id}`,
+                })),
+            );
+        } catch (error) {
+            // Izin sudah tersimpan; gagal membuat notifikasi tidak boleh menggagalkan permintaan petugas.
+            this.logger.error('Gagal membuat notifikasi izin untuk admin.', error as Error);
+        }
     }
 
     private toView(record: MyAssignmentRecord, userId: string, now: Date) {
@@ -171,6 +282,7 @@ export class MyScheduleService {
             endTime,
             status: record.status,
             izinReason: record.izinReason,
+            replacement: record.replacement?.name ?? null,
             partners: record.schedule.assignments
                 .filter((assignment) => assignment.userId !== userId)
                 .map((assignment) => assignment.user.name),

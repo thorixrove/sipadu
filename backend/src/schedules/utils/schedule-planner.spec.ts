@@ -2,10 +2,14 @@ import { PlanCandidate, buildSchedulePlan } from './schedule-planner';
 
 const noShuffle = () => 0.999999;
 
-function candidates(count: number, lastDuty: Record<string, string | null> = {}): PlanCandidate[] {
+function candidates(
+  count: number,
+  lastDuty: Record<string, string | null> = {},
+  dutyCount: Record<string, number> = {},
+): PlanCandidate[] {
   return Array.from({ length: count }, (_, index) => {
     const id = `u${index + 1}`;
-    return { id, lastDutyDate: lastDuty[id] ?? null };
+    return { id, lastDutyDate: lastDuty[id] ?? null, dutyCount: dutyCount[id] ?? 0 };
   });
 }
 
@@ -41,6 +45,16 @@ describe('buildSchedulePlan', () => {
 
     expect(plan.days[0].userIds.sort()).toEqual(['u2', 'u4']);
     expect(plan.days[1].userIds.sort()).toEqual(['u1', 'u3']);
+  });
+
+  it('memprioritaskan petugas dengan jumlah jaga paling sedikit (pemerataan)', () => {
+    const plan = buildSchedulePlan({
+      slots: [{ date: '2026-12-01', needed: 2 }],
+      candidates: candidates(4, { u1: '2026-01-05' }, { u1: 1, u2: 5, u3: 0, u4: 3 }),
+      random: noShuffle,
+    });
+
+    expect(plan.days[0].userIds.sort()).toEqual(['u1', 'u3']);
   });
 
   it('melaporkan tanggal yang tidak terisi bila petugas kurang', () => {

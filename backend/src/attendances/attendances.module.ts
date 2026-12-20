@@ -9,9 +9,10 @@ import { AttendancesService } from './attendances.service';
 import { LazySweepInterceptor } from './lazy-sweep.interceptor';
 import { MyScheduleController } from './my-schedule.controller';
 import { MyScheduleService } from './my-schedule.service';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
-    imports: [ScheduleModule.forRoot(), StorageModule],
+    imports: [ScheduleModule.forRoot(), StorageModule, NotificationsModule],
     controllers: [MyScheduleController, AttendancesController],
     providers: [
         ClockService,
