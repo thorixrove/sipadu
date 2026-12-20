@@ -1,0 +1,57 @@
+diff --git a/backend/prisma/migrations/20261221010000_fix_short_id_default/migration.sql b/backend/prisma/migrations/20261221010000_fix_short_id_default/migration.sql
+new file mode 100644
+index 0000000..b36b81a
+--- /dev/null
++++ b/backend/prisma/migrations/20261221010000_fix_short_id_default/migration.sql
+@@ -0,0 +1,11 @@
++-- Kembalikan default ID pendek (12 hex) untuk tabel yang sebelumnya memakai uuid() dari Prisma.
++ALTER TABLE "schedules" ALTER COLUMN "id" SET DEFAULT "left"(replace(gen_random_uuid()::text, '-'::text, ''::text), 12);
++ALTER TABLE "schedule_assignments" ALTER COLUMN "id" SET DEFAULT "left"(replace(gen_random_uuid()::text, '-'::text, ''::text), 12);
++ALTER TABLE "attendances" ALTER COLUMN "id" SET DEFAULT "left"(replace(gen_random_uuid()::text, '-'::text, ''::text), 12);
++ALTER TABLE "notification_logs" ALTER COLUMN "id" SET DEFAULT "left"(replace(gen_random_uuid()::text, '-'::text, ''::text), 12);
++
++-- Pendekkan ID UUID yang terlanjur dibuat (relasi ikut berubah lewat ON UPDATE CASCADE).
++UPDATE "schedules" SET "id" = left(replace("id", '-', ''), 12) WHERE length("id") = 36;
++UPDATE "schedule_assignments" SET "id" = left(replace("id", '-', ''), 12) WHERE length("id") = 36;
++UPDATE "attendances" SET "id" = left(replace("id", '-', ''), 12) WHERE length("id") = 36;
++UPDATE "notification_logs" SET "id" = left(replace("id", '-', ''), 12) WHERE length("id") = 36;
+diff --git a/backend/prisma/schema.prisma b/backend/prisma/schema.prisma
+index 99b5e19..64abeef 100644
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ -70,7 +70,7 @@ model Category {
+ 
+ // Satu baris = satu hari jaga (shift 08.00-16.00).
+ model Schedule {
+-  id          String               @id @default(uuid())
++  id          String               @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
+   date        DateTime             @db.Date
+   categoryId  String               @map("category_id")
+   startTime   String               @default("08:00") @map("start_time")
+@@ -88,7 +88,7 @@ model Schedule {
+ // Penugasan petugas pada satu jadwal (2 petugas per hari).
+ // "period" berformat YYYY-MM, dipakai untuk aturan maksimal 1 jaga per petugas per bulan.
+ model ScheduleAssignment {
+-  id            String           @id @default(uuid())
++  id            String           @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
+   scheduleId    String           @map("schedule_id")
+   userId        String           @map("user_id")
+   period        String
+@@ -114,7 +114,7 @@ model ScheduleAssignment {
+ 
+ // Bukti kehadiran: foto + lokasi + jam masuk.
+ model Attendance {
+-  id           String             @id @default(uuid())
++  id           String             @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
+   assignmentId String             @unique @map("assignment_id")
+   photoKey     String             @map("photo_key")
+   latitude     Float
+@@ -126,7 +126,7 @@ model Attendance {
+ }
+ 
+ model NotificationLog {
+-  id        String             @id @default(uuid())
++  id        String             @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
+   userId    String?            @map("user_id")
+   type      NotificationType
+   target    String
