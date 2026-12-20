@@ -73,6 +73,13 @@ export default function ScheduleTable({
                             <td className={cell}>{formatDateLong(row.date)}</td>
                             <td className={cell}>
                                 <StatusBadge status={row.status} />
+                                {row.status === 'IZIN' && (
+                                    <p className="mt-1 text-xs text-slate-600">
+                                        {row.replacement
+                                            ? `Usulan pengganti: ${row.replacement.name}`
+                                            : 'Belum ada usulan pengganti'}
+                                    </p>
+                                )}
                             </td>
                             <td className={cell}>
                                 {row.proof || row.status === 'IZIN' ? (

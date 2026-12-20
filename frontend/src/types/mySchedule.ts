@@ -15,10 +15,18 @@ export interface MyAssignment {
     endTime: string;
     status: AttendanceStatus;
     izinReason: string | null;
+    // Nama rekan yang diusulkan sebagai pengganti saat izin.
+    replacement: string | null;
     partners: string[];
     checkedInAt: string | null;
     hasPhoto: boolean;
     actions: AllowedActions;
+}
+
+// Rekan yang boleh diusulkan sebagai pengganti.
+export interface ReplacementOption {
+    id: string;
+    name: string;
 }
 
 export interface MySchedule {

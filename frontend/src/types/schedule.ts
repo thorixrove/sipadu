@@ -11,6 +11,8 @@ export interface ScheduleRow {
     izinReason: string | null;
     user: { id: string; name: string; phone: string; username: string };
     proof: { checkedInAt: string } | null;
+    // Usulan pengganti dari petugas yang izin (bila ada).
+    replacement: { id: string; name: string } | null;
 }
 
 export interface ScheduleList extends Paginated<ScheduleRow> {

@@ -1,7 +1,11 @@
 import type { Paginated } from './common';
 
 export type NotificationStatus = 'PENDING' | 'SENT' | 'FAILED';
-export type NotificationType = 'JADWAL_PRIBADI' | 'JADWAL_GRUP' | 'PASSWORD_AWAL';
+export type NotificationType =
+    | 'JADWAL_PRIBADI'
+    | 'JADWAL_GRUP'
+    | 'PASSWORD_AWAL'
+    | 'IZIN_ADMIN';
 
 export interface NotificationItem {
     id: string;

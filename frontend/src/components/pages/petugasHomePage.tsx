@@ -16,7 +16,7 @@ import { useMySchedule } from '@/hooks/useMySchedule';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useScheduleActions } from '@/hooks/useScheduleActions';
 import { myScheduleService } from '@/lib/myScheduleService';
-import type { Coordinates } from '@/types/mySchedule';
+import type { Coordinates, ReplacementOption } from '@/types/mySchedule';
 
 type ModalType = 'none' | 'hadir' | 'izin';
 
@@ -28,11 +28,20 @@ export default function PetugasHomePage() {
 
     const [modal, setModal] = useState<ModalType>('none');
     const [notice, setNotice] = useState<string | null>(null);
+    const [options, setOptions] = useState<ReplacementOption[]>([]);
 
     function openModal(next: ModalType) {
         actions.clearError();
         setNotice(null);
         setModal(next);
+        // Daftar rekan yang boleh diusulkan sebagai pengganti dimuat saat form izin dibuka.
+        if (next === 'izin' && schedule.data?.current) {
+            setOptions([]);
+            myScheduleService
+                .replacements(schedule.data.current.id)
+                .then(setOptions)
+                .catch(() => setOptions([]));
+        }
     }
 
     function closeModal() {
@@ -50,10 +59,10 @@ export default function PetugasHomePage() {
         }
     }
 
-    async function handleIzin(reason: string) {
+    async function handleIzin(reason: string, replacementId?: string) {
         const current = schedule.data?.current;
         if (!current) return;
-        const done = await actions.run(() => myScheduleService.submitIzin(current.id, reason));
+        const done = await actions.run(() => myScheduleService.submitIzin(current.id, reason, replacementId));
         if (done) {
             setNotice('Izin Anda berhasil dikirim.');
             closeModal();
@@ -109,7 +118,11 @@ export default function PetugasHomePage() {
             </Modal>
 
             <Modal open={modal === 'izin'} title="Form Keterangan Izin" onClose={closeModal}>
-                <IzinForm onSubmit={handleIzin} loading={actions.busy} error={actions.error} />
+                <IzinForm
+                    onSubmit={handleIzin}
+                    options={options}
+                    loading={actions.busy}
+                    error={actions.error} />
             </Modal>
         </DashboardLayout>
     );

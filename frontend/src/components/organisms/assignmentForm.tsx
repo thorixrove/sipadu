@@ -21,6 +21,8 @@ interface AssignmentFormProps {
     // Mode replace: tanggal dan petugas yang sedang menjaga.
     date?: string;
     currentUser?: { id: string; name: string };
+    // Mode replace: usulan pengganti dari petugas yang izin, terpilih lebih dulu.
+    suggestedUserId?: string;
     loading: boolean;
     error: string | null;
     onSubmit: (values: AssignmentValues) => void | Promise<void>;
@@ -31,12 +33,13 @@ export default function AssignmentForm({
     petugas,
     date,
     currentUser,
+    suggestedUserId,
     loading,
     error,
     onSubmit,
 }: AssignmentFormProps) {
     const [chosenDate, setChosenDate] = useState(date ?? todayWit());
-    const [userId, setUserId] = useState('');
+    const [userId, setUserId] = useState(suggestedUserId ?? '');
     const [force, setForce] = useState(false);
     const [errors, setErrors] = useState<{ date?: string; userId?: string }>({});
 

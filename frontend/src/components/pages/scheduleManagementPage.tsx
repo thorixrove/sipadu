@@ -252,6 +252,7 @@ export default function ScheduleManagementPage() {
                         petugas={petugas.petugas}
                         date={modal.row.date}
                         currentUser={modal.row.user}
+                        suggestedUserId={modal.row.replacement?.id}
                         loading={actions.busy}
                         error={actions.error ?? petugas.error}
                         onSubmit={(values) => handleReplace(modal.row, values)}

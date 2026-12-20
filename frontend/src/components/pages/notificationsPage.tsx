@@ -117,6 +117,7 @@ export default function NotificationsPage() {
                                 <option value="JADWAL_PRIBADI">Jadwal (pribadi)</option>
                                 <option value="JADWAL_GRUP">Jadwal (grup)</option>
                                 <option value="PASSWORD_AWAL">Password awal</option>
+                                <option value="IZIN_ADMIN">Pengajuan izin (admin)</option>
                             </Select>
                         </div>
                     </div>

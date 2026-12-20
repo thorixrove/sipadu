@@ -21,6 +21,9 @@ export default function AttendanceStatusCard({ assignment }: { assignment: MyAss
                     {assignment.izinReason && (
                         <p className="break-words">Keterangan: {assignment.izinReason}</p>
                     )}
+                    {assignment.replacement && (
+                        <p className="break-words">Usulan pengganti: {assignment.replacement}</p>
+                    )}
                 </div>
                 {assignment.hasPhoto && (
                     <div className="size-20 shrink-0 overflow-hidden rounded-lg bg-slate-100">
