@@ -5,7 +5,9 @@ export type NotificationType =
     | 'JADWAL_PRIBADI'
     | 'JADWAL_GRUP'
     | 'PASSWORD_AWAL'
-    | 'IZIN_ADMIN';
+    | 'IZIN_ADMIN'
+    | 'JADWAL_PENGGANTI'
+    | 'PLOTTING_ADMIN';
 
 export interface NotificationItem {
     id: string;

@@ -68,7 +68,14 @@ export default function ScheduleTable({
                     {rows.map((row, index) => (
                         <tr key={row.id} className="hover:bg-slate-50">
                             <td className={cell}>{offset + index + 1}</td>
-                            <td className={`${cell} font-medium`}>{row.user.name}</td>
+                            <td className={`${cell} font-medium`}>
+                                {row.user.name}
+                                {row.autoPlotted && (
+                                    <span className="ml-2 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">
+                                        Pengganti otomatis
+                                    </span>
+                                )}
+                            </td>
                             <td className={cell}>{formatPhone(row.user.phone)}</td>
                             <td className={cell}>{formatDateLong(row.date)}</td>
                             <td className={cell}>

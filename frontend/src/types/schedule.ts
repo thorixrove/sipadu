@@ -13,6 +13,8 @@ export interface ScheduleRow {
     proof: { checkedInAt: string } | null;
     // Usulan pengganti dari petugas yang izin (bila ada).
     replacement: { id: string; name: string } | null;
+    // Penugasan ini hasil plotting otomatis (pengganti petugas yang tidak mengonfirmasi).
+    autoPlotted: boolean;
 }
 
 export interface ScheduleList extends Paginated<ScheduleRow> {

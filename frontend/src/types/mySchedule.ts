@@ -17,6 +17,8 @@ export interface MyAssignment {
     izinReason: string | null;
     // Nama rekan yang diusulkan sebagai pengganti saat izin.
     replacement: string | null;
+    // Anda ditunjuk otomatis sebagai pengganti petugas yang tidak mengonfirmasi.
+    autoPlotted: boolean;
     partners: string[];
     checkedInAt: string | null;
     hasPhoto: boolean;

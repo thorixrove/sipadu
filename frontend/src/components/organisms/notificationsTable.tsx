@@ -17,6 +17,8 @@ const TYPE_LABEL: Record<NotificationType, string> = {
     JADWAL_GRUP: 'Jadwal (grup)',
     PASSWORD_AWAL: 'Password awal',
     IZIN_ADMIN: 'Pengajuan izin (admin)',
+    JADWAL_PENGGANTI: 'Penunjukan pengganti',
+    PLOTTING_ADMIN: 'Plotting otomatis (admin)',
 };
 
 const headCell =

@@ -118,6 +118,8 @@ export default function NotificationsPage() {
                                 <option value="JADWAL_GRUP">Jadwal (grup)</option>
                                 <option value="PASSWORD_AWAL">Password awal</option>
                                 <option value="IZIN_ADMIN">Pengajuan izin (admin)</option>
+                                <option value="JADWAL_PENGGANTI">Penunjukan pengganti</option>
+                                <option value="PLOTTING_ADMIN">Plotting otomatis (admin)</option>
                             </Select>
                         </div>
                     </div>
