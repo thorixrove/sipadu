@@ -20,16 +20,26 @@ export function witInstant(date: string, time: string): Date {
     return new Date(`${date}T${time}:00+09:00`);
 }
 
-export function getWindow(date: string, startTime: string): AttendanceWindow {
+// deadlineOverride: batas konfirmasi khusus (pengganti hasil plotting otomatis); kosong = aturan jadwal.
+export function getWindow(
+    date: string,
+    startTime: string,
+    deadlineOverride?: Date | null,
+): AttendanceWindow {
     const start = witInstant(date, startTime).getTime();
     return {
         opensAt: new Date(start - OPENS_BEFORE_START_MINUTES * MINUTE_MS),
-        deadlineAt: new Date(start + DEADLINE_AFTER_START_MINUTES * MINUTE_MS),
+        deadlineAt: deadlineOverride ?? new Date(start + DEADLINE_AFTER_START_MINUTES * MINUTE_MS),
     };
 }
 
-export function isPastDeadline(date: string, startTime: string, now: Date): boolean {
-    return now.getTime() >= getWindow(date, startTime).deadlineAt.getTime();
+export function isPastDeadline(
+    date: string,
+    startTime: string,
+    now: Date,
+    deadlineOverride?: Date | null,
+): boolean {
+    return now.getTime() >= getWindow(date, startTime, deadlineOverride).deadlineAt.getTime();
 }
 
 // Jam (HH.mm) menurut WIT.
@@ -42,6 +52,7 @@ export function resolveActions(
     date: string,
     startTime: string,
     now: Date,
+    deadlineOverride?: Date | null,
 ): AllowedActions {
     if (status === AttendanceStatus.TIDAK_HADIR) {
         return {
@@ -54,7 +65,7 @@ export function resolveActions(
         return { canHadir: false, canIzin: false, message: 'Anda sudah mengonfirmasi jadwal ini.' };
     }
 
-    const { opensAt, deadlineAt } = getWindow(date, startTime);
+    const { opensAt, deadlineAt } = getWindow(date, startTime, deadlineOverride);
     if (now.getTime() >= deadlineAt.getTime()) {
         return { canHadir: false, canIzin: false, message: 'Batas konfirmasi sudah lewat.' };
     }

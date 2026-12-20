@@ -64,6 +64,8 @@ export class NotificationSchedulerService {
             select: {
                 id: true,
                 status: true,
+                autoPlotted: true,
+                deadlineAt: true,
                 user: { select: { id: true, name: true, phone: true, isActive: true } },
                 schedule: {
                     select: {
@@ -84,6 +86,8 @@ export class NotificationSchedulerService {
             phone: row.user.phone,
             isActive: row.user.isActive,
             status: row.status,
+            autoPlotted: row.autoPlotted,
+            deadlineAt: row.deadlineAt,
             scheduleId: row.schedule.id,
             category: row.schedule.category.name,
             date: fromDbDate(row.schedule.date),

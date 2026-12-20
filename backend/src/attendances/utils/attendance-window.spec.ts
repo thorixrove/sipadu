@@ -20,6 +20,22 @@ describe('isPastDeadline', () => {
     });
 });
 
+describe('batas konfirmasi khusus (pengganti hasil plotting)', () => {
+    const override = at('12:00:00');
+
+    it('memakai batas khusus bila ada', () => {
+        expect(getWindow(DATE, '08:00', override).deadlineAt.toISOString()).toBe(override.toISOString());
+        expect(isPastDeadline(DATE, '08:00', at('11:30:00'), override)).toBe(false);
+        expect(isPastDeadline(DATE, '08:00', at('12:00:00'), override)).toBe(true);
+    });
+
+    it('pengganti masih boleh hadir setelah 11.00 selama batas khusus belum lewat', () => {
+        const result = resolveActions(AttendanceStatus.MENUNGGU, DATE, '08:00', at('11:30:00'), override);
+        expect(result.canHadir).toBe(true);
+        expect(result.canIzin).toBe(true);
+    });
+});
+
 describe('resolveActions', () => {
     const pending = AttendanceStatus.MENUNGGU;
 

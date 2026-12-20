@@ -13,6 +13,8 @@ function assignment(
         phone: `6281200000${overrides.id}`,
         isActive: true,
         status: AttendanceStatus.MENUNGGU,
+        autoPlotted: false,
+        deadlineAt: null,
         scheduleId: 'jadwal-1',
         category: 'TESTEGA',
         date: TODAY,
@@ -92,6 +94,11 @@ describe('planNotifications', () => {
         const result = plan('16:00', [olivia, besok]);
         expect(result.map((r) => r.dedupeKey)).toEqual(['pribadi:3:h-1']);
         expect(result[0].message).toContain('*besok*');
+    });
+
+    it('pengganti hasil plotting otomatis tidak diberi pengingat biasa', () => {
+        const pengganti = assignment({ id: '6', name: 'Rina', autoPlotted: true, deadlineAt: at(TODAY, '12:00:00') });
+        expect(plan('09:00', [pengganti])).toEqual([]);
     });
 
     it('dua kategori pada hari yang sama: pesan grup terpisah dan rekan jaga hanya dari kategori sama', () => {

@@ -80,6 +80,66 @@ export function groupSchedule({
     ].join('\n');
 }
 
+export interface ReplacementMessageInput {
+    name: string;
+    // Petugas yang tidak mengonfirmasi dan digantikan.
+    original: string;
+    category: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    // Batas konfirmasi khusus pengganti.
+    deadlineAt: Date;
+    appUrl: string;
+}
+
+// Pesan ke petugas yang ditunjuk otomatis sebagai pengganti.
+export function replacementAssignedMessage(input: ReplacementMessageInput): string {
+    return [
+        `Halo ${input.name}, Anda ditunjuk sebagai *pengganti* ${input.original} yang tidak mengonfirmasi jadwal jaga ${input.category}:`,
+        `${formatDateId(input.date)}\nPukul ${clock(input.startTime)} - ${clock(input.endTime)} WIT`,
+        '',
+        `Mohon konfirmasi Hadir atau Izin di SIPADU paling lambat pukul ${formatWitTime(input.deadlineAt)} WIT. Tanpa konfirmasi, status otomatis menjadi Tidak Hadir.`,
+        input.appUrl,
+    ].join('\n');
+}
+
+export type PlottingResult = 'DITUNJUK' | 'TIDAK_ADA_KANDIDAT' | 'PENGGANTI_TIDAK_KONFIRMASI';
+
+export interface PlottingAdminMessageInput {
+    result: PlottingResult;
+    // Petugas yang tidak mengonfirmasi (atau pengganti yang juga tidak mengonfirmasi).
+    petugas: string;
+    category: string;
+    date: string;
+    replacement: string | null;
+    appUrl: string;
+}
+
+// Pesan ke admin: hasil plotting otomatis.
+export function plottingAdminMessage(input: PlottingAdminMessageInput): string {
+    const where = `${input.category}, ${formatDateId(input.date)}`;
+    const manual = `Mohon sesuaikan jadwal secara manual di ${input.appUrl}`;
+
+    if (input.result === 'PENGGANTI_TIDAK_KONFIRMASI') {
+        return [
+            `*Pengganti Tidak Mengonfirmasi* - ${input.petugas} (${where})`,
+            'Petugas pengganti hasil plotting otomatis juga tidak mengonfirmasi sampai batas waktunya.',
+            '',
+            manual,
+        ].join('\n');
+    }
+
+    const head = `*Plotting Otomatis* - ${input.petugas} tidak mengonfirmasi jadwal (${where})`;
+    if (input.result === 'DITUNJUK') {
+        return [
+            head,
+            `Sistem menunjuk ${input.replacement} sebagai pengganti. Tidak perlu tindakan, kecuali Anda ingin mengubahnya di ${input.appUrl}`,
+        ].join('\n');
+    }
+    return [head, 'Tidak ada petugas pengganti yang tersedia di kategori ini.', '', manual].join('\n');
+}
+
 export interface IzinAdminMessageInput {
     petugas: string;
     category: string;

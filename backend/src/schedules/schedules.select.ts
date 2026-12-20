@@ -5,6 +5,7 @@ export const assignmentSelect = {
   status: true,
   izinReason: true,
   replacement: { select: { id: true, name: true } },
+  autoPlotted: true,
   schedule: { select: { id: true, date: true, startTime: true, endTime: true } },
   user: { select: { id: true, name: true, phone: true, username: true } },
   attendance: { select: { checkedInAt: true } },

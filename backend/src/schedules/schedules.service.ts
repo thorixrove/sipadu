@@ -30,6 +30,8 @@ export interface ScheduleRow {
     status: AttendanceStatus;
     izinReason: string | null;
     replacement: { id: string; name: string } | null;
+    // Penugasan ini hasil plotting otomatis (pengganti petugas yang tidak mengonfirmasi).
+    autoPlotted: boolean;
     user: { id: string; name: string; phone: string; username: string };
     proof: { checkedInAt: Date } | null;
 }
@@ -43,6 +45,7 @@ function toRow(record: AssignmentRecord): ScheduleRow {
         status: record.status,
         izinReason: record.izinReason,
         replacement: record.replacement,
+        autoPlotted: record.autoPlotted,
         user: record.user,
         proof: record.attendance,
     };

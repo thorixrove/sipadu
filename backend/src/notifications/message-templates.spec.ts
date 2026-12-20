@@ -4,6 +4,8 @@ import {
     groupSchedule,
     initialPasswordMessage,
     izinAdminMessage,
+    plottingAdminMessage,
+    replacementAssignedMessage,
     todayReminder,
     tomorrowReminder,
 } from './message-templates';
@@ -41,6 +43,45 @@ describe('message-templates', () => {
         const text = tomorrowReminder(duty);
         expect(text).toContain('*besok*');
         expect(text).toContain('pukul 07.00 WIT');
+    });
+
+    it('pesan penunjukan pengganti memuat nama yang digantikan dan batas konfirmasi pengganti', () => {
+        const text = replacementAssignedMessage({
+            name: 'Amelia',
+            original: 'Olivia',
+            category: 'PST',
+            date: '2026-12-08',
+            startTime: '08:00',
+            endTime: '16:00',
+            deadlineAt: new Date('2026-12-08T12:00:00+09:00'),
+            appUrl: 'https://sipadu.example.id',
+        });
+        expect(text).toContain('Halo Amelia');
+        expect(text).toContain('*pengganti* Olivia');
+        expect(text).toContain('paling lambat pukul 12.00 WIT');
+    });
+
+    it('pesan plotting untuk admin sesuai hasilnya', () => {
+        const base = {
+            petugas: 'Olivia',
+            category: 'PST',
+            date: '2026-12-08',
+            appUrl: 'https://sipadu.example.id',
+        };
+        const assigned = plottingAdminMessage({ ...base, result: 'DITUNJUK', replacement: 'Amelia' });
+        expect(assigned).toContain('Sistem menunjuk Amelia');
+        expect(assigned).not.toContain('secara manual');
+
+        const none = plottingAdminMessage({ ...base, result: 'TIDAK_ADA_KANDIDAT', replacement: null });
+        expect(none).toContain('Tidak ada petugas pengganti');
+        expect(none).toContain('secara manual');
+
+        const failed = plottingAdminMessage({
+            ...base,
+            result: 'PENGGANTI_TIDAK_KONFIRMASI',
+            replacement: null,
+        });
+        expect(failed).toContain('*Pengganti Tidak Mengonfirmasi*');
     });
 
     it('pesan izin untuk admin memuat petugas, kategori, alasan, dan usulan pengganti', () => {

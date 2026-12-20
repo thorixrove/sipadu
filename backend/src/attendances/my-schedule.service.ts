@@ -98,7 +98,7 @@ export class MyScheduleService {
         if (date !== this.clock.todayWit()) {
             throw new BadRequestException('Absen hanya bisa dilakukan pada hari jaga.');
         }
-        const { opensAt, deadlineAt } = getWindow(date, assignment.schedule.startTime);
+        const { opensAt, deadlineAt } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
         if (now < opensAt) {
             throw new BadRequestException(`Absen dibuka pukul ${formatWitTime(opensAt)} WIT.`);
         }
@@ -149,7 +149,7 @@ export class MyScheduleService {
         const now = this.clock.now();
         const date = fromDbDate(assignment.schedule.date);
 
-        const { deadlineAt } = getWindow(date, assignment.schedule.startTime);
+        const { deadlineAt } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
         if (now >= deadlineAt) {
             throw new BadRequestException('Batas konfirmasi sudah lewat.');
         }
@@ -187,6 +187,7 @@ export class MyScheduleService {
             select: {
                 status: true,
                 scheduleId: true,
+                deadlineAt: true,
                 user: { select: { name: true } },
                 schedule: {
                     select: {
@@ -273,7 +274,7 @@ export class MyScheduleService {
     private toView(record: MyAssignmentRecord, userId: string, now: Date) {
         const date = fromDbDate(record.schedule.date);
         const { startTime, endTime } = record.schedule;
-        const { opensAt, deadlineAt } = getWindow(date, startTime);
+        const { opensAt, deadlineAt } = getWindow(date, startTime, record.deadlineAt);
 
         return {
             id: record.id,
@@ -283,13 +284,14 @@ export class MyScheduleService {
             status: record.status,
             izinReason: record.izinReason,
             replacement: record.replacement?.name ?? null,
+            autoPlotted: record.autoPlotted,
             partners: record.schedule.assignments
                 .filter((assignment) => assignment.userId !== userId)
                 .map((assignment) => assignment.user.name),
             checkedInAt: record.attendance?.checkedInAt ?? null,
             hasPhoto: record.attendance !== null,
             actions: {
-                ...resolveActions(record.status, date, startTime, now),
+                ...resolveActions(record.status, date, startTime, now, record.deadlineAt),
                 opensAt: opensAt.toISOString(),
                 deadlineAt: deadlineAt.toISOString(),
             },

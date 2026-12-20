@@ -6,6 +6,8 @@ export const myAssignmentSelect = {
     status: true,
     izinReason: true,
     replacement: { select: { name: true } },
+    autoPlotted: true,
+    deadlineAt: true,
     schedule: {
         select: {
             date: true,

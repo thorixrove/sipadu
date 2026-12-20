@@ -10,6 +10,7 @@ import { LazySweepInterceptor } from './lazy-sweep.interceptor';
 import { MyScheduleController } from './my-schedule.controller';
 import { MyScheduleService } from './my-schedule.service';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { AttendancePlottingService } from './attendance-plotting.service';
 
 @Module({
     imports: [ScheduleModule.forRoot(), StorageModule, NotificationsModule],
@@ -18,6 +19,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
         ClockService,
         MyScheduleService,
         AttendancesService,
+        AttendancePlottingService,
         AttendanceSweeperService,
         { provide: APP_INTERCEPTOR, useClass: LazySweepInterceptor },
     ],

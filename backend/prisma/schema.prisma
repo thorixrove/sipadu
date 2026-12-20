@@ -26,6 +26,8 @@ enum NotificationType {
   JADWAL_GRUP
   PASSWORD_AWAL
   IZIN_ADMIN
+  JADWAL_PENGGANTI
+  PLOTTING_ADMIN
 }
 
 enum NotificationStatus {
@@ -100,6 +102,10 @@ model ScheduleAssignment {
   // Usulan pengganti dari petugas yang mengajukan izin (keputusan akhir ada di admin).
   replacementId String?          @map("replacement_id")
   replacement   User?            @relation("ReplacementProposal", fields: [replacementId], references: [id], onDelete: SetNull)
+
+  // Plotting otomatis: penugasan ini pengganti petugas yang tidak mengonfirmasi, dengan batas konfirmasi sendiri.
+  autoPlotted Boolean   @default(false) @map("auto_plotted")
+  deadlineAt  DateTime? @map("deadline_at")
 
   @@unique([scheduleId, userId])
   @@index([userId, period])
