@@ -59,6 +59,7 @@ model Category {
   name      String   @unique
   createdAt DateTime @default(now()) @map("created_at")
   users     User[]
+  schedules Schedule[]
 
   @@map("categories")
 }
@@ -66,12 +67,17 @@ model Category {
 // Satu baris = satu hari jaga (shift 08.00-16.00).
 model Schedule {
   id          String               @id @default(uuid())
-  date        DateTime             @unique @db.Date
-  startTime   String               @default("08:00") @map("start_time")
+  date        DateTime             @db.Date
+  categoryId  String               @map("category_id")
+  startTime  String               @default("08:00") @map("start_time")
   endTime     String               @default("16:00") @map("end_time")
   createdAt   DateTime             @default(now()) @map("created_at")
+  category    Category             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   assignments ScheduleAssignment[]
 
+  // Satu jadwal per tanggal untuk tiap kategori petugas.
+  @@unique([date, categoryId])
+  @@index([categoryId])
   @@map("schedules")
 }
 

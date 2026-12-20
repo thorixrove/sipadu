@@ -10,6 +10,9 @@ export interface PlanAssignment {
     phone: string;
     isActive: boolean;
     status: AttendanceStatus;
+    // Jadwal (tanggal + kategori) tempat petugas bertugas; rekan jaga dan pesan grup dikelompokkan per jadwal.
+    scheduleId: string;
+    category: string;
     date: string;
     startTime: string;
     endTime: string;
@@ -61,7 +64,8 @@ export function planNotifications(input: PlanInput): NewNotification[] {
         date: assignment.date,
         startTime: assignment.startTime,
         endTime: assignment.endTime,
-        partners: namesOn(assignment.date)
+        partners: assignments
+            .filter((other) => other.scheduleId === assignment.scheduleId)
             .filter((other) => other.id !== assignment.id)
             .map((other) => other.name),
         appUrl,
@@ -82,19 +86,30 @@ export function planNotifications(input: PlanInput): NewNotification[] {
             });
         }
 
-        if (groupTarget && open.length > 0) {
-            result.push({
-                userId: null,
-                type: NotificationType.JADWAL_GRUP,
-                target: groupTarget,
-                message: groupSchedule({
-                    date: today,
-                    startTime: open[0].startTime,
-                    endTime: open[0].endTime,
-                    people: open.map((a) => ({ name: a.name, izin: a.status === AttendanceStatus.IZIN })),
-                }),
-                dedupeKey: `grup:${today}`,
-            });
+        // Satu pesan grup untuk setiap jadwal (tiap kategori punya jadwalnya sendiri).
+        const bySchedule = new Map<string, PlanAssignment[]>();
+        for (const item of open) {
+            bySchedule.set(item.scheduleId, [...(bySchedule.get(item.scheduleId) ?? []), item]);
+        }
+        if (groupTarget) {
+            for (const [scheduleId, members] of bySchedule) {
+                result.push({
+                    userId: null,
+                    type: NotificationType.JADWAL_GRUP,
+                    target: groupTarget,
+                    message: groupSchedule({
+                        date: today,
+                        category: members[0].category,
+                        startTime: members[0].startTime,
+                        endTime: members[0].endTime,
+                        people: members.map((a) => ({
+                            name: a.name,
+                            izin: a.status === AttendanceStatus.IZIN,
+                        })),
+                    }),
+                    dedupeKey: `grup:${scheduleId}`,
+                });
+            }
         }
     }
 

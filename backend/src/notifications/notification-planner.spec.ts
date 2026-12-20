@@ -13,6 +13,8 @@ function assignment(
         phone: `6281200000${overrides.id}`,
         isActive: true,
         status: AttendanceStatus.MENUNGGU,
+        scheduleId: 'jadwal-1',
+        category: 'TESTEGA',
         date: TODAY,
         startTime: '08:00',
         endTime: '16:00',
@@ -48,7 +50,7 @@ describe('planNotifications', () => {
     it('pukul 07.00: satu pesan pribadi per petugas + satu pesan grup', () => {
         const result = plan('07:00', [olivia, amelia]);
         expect(result.map((r) => r.dedupeKey).sort()).toEqual([
-            `grup:${TODAY}`,
+            `grup:jadwal-1`,
             'pribadi:1:hari-h',
             'pribadi:2:hari-h',
         ]);
@@ -90,6 +92,24 @@ describe('planNotifications', () => {
         const result = plan('16:00', [olivia, besok]);
         expect(result.map((r) => r.dedupeKey)).toEqual(['pribadi:3:h-1']);
         expect(result[0].message).toContain('*besok*');
+    });
+
+    it('dua kategori pada hari yang sama: pesan grup terpisah dan rekan jaga hanya dari kategori sama', () => {
+        const rina = assignment({ id: '4', name: 'Rina', scheduleId: 'jadwal-2', category: 'PST' });
+        const doni = assignment({ id: '5', name: 'Doni', scheduleId: 'jadwal-2', category: 'PST' });
+        const result = plan('07:00', [olivia, amelia, rina, doni]);
+
+        const groupKeys = result.map((r) => r.dedupeKey).filter((key) => key.startsWith('grup:'));
+        expect(groupKeys.sort()).toEqual(['grup:jadwal-1', 'grup:jadwal-2']);
+
+        const groupPst = result.find((r) => r.dedupeKey === 'grup:jadwal-2')!;
+        expect(groupPst.message).toContain('PST');
+        expect(groupPst.message).toContain('Rina');
+        expect(groupPst.message).not.toContain('Olivia');
+
+        const personal = result.find((r) => r.dedupeKey === 'pribadi:4:hari-h')!;
+        expect(personal.message).toContain('Rekan jaga: Doni');
+        expect(personal.message).not.toContain('Olivia');
     });
 
     it('idempoten: kunci yang sama untuk pemanggilan berulang', () => {

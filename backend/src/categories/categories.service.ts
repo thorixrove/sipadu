@@ -40,6 +40,9 @@ export class CategoriesService {
                 `Kategori masih dipakai ${current._count.users} petugas. Pindahkan petugasnya dulu.`,
             );
         }
+        if (current._count.schedules > 0) {
+            throw new ConflictException('Kategori sudah memiliki jadwal dan tidak bisa dihapus.');
+        }
         await this.prisma.category.delete({ where: { id } });
         return { message: 'Kategori berhasil dihapus.' };
     }
@@ -47,7 +50,7 @@ export class CategoriesService {
     private async findOrThrow(id: string) {
         const found = await this.prisma.category.findUnique({
             where: { id },
-            include: { _count: { select: { users: true } } },
+            include: { _count: { select: { users: true, schedules: true } } },
         });
         if (!found) throw new NotFoundException('Kategori tidak ditemukan.');
         return found;

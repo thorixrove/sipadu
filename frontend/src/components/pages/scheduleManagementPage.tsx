@@ -1,6 +1,7 @@
 'use client';
 
-import { RotateCcw, UserPlus, WandSparkles, CalendarPlus } from 'lucide-react';
+import { RotateCcw, WandSparkles, CalendarPlus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Alert from '@/components/atoms/alert';
 import Button from '@/components/atoms/button';
@@ -10,7 +11,6 @@ import MonthSwitcher from '@/components/molecules/monthSwitcher';
 import PageLoader from '@/components/molecules/pageLoader';
 import Pagination from '@/components/molecules/pagination';
 import SearchBar from '@/components/molecules/searchBar';
-import AddPetugasForm from '@/components/organisms/addPetugasForm';
 import AssignmentForm, { type AssignmentValues } from '@/components/organisms/assignmentForm';
 import GenerateScheduleForm from '@/components/organisms/generateScheduleForm';
 import ScheduleTable from '@/components/organisms/scheduleTable';
@@ -23,9 +23,7 @@ import { useScheduleActions } from '@/hooks/useScheduleActions';
 import { useSchedules } from '@/hooks/useSchedules';
 import { currentPeriod, formatDateLong, periodLabel, periodOf, shiftPeriod } from '@/lib/date';
 import { scheduleService } from '@/lib/scheduleService';
-import { userService } from '@/lib/userService';
 import type { GenerateResult, GenerateScheduleInput, ScheduleRow } from '@/types/schedule';
-import type { CreatedPetugas, CreatePetugasInput } from '@/types/user';
 import AttendanceDetailPanel from '@/components/organisms/attendanceDetailPanel';
 
 const PAGE_SIZE = 10;
@@ -34,7 +32,6 @@ type ModalState =
     | { type: 'none' }
     | { type: 'generate' }
     | { type: 'add' }
-    | { type: 'petugas' }
     | { type: 'reset' }
     | { type: 'replace'; row: ScheduleRow }
     | { type: 'delete'; row: ScheduleRow }
@@ -43,6 +40,7 @@ type ModalState =
 export default function ScheduleManagementPage() {
     const { user, error: authError } = useRequireAuth({ role: 'ADMIN' });
     const logout = useLogout();
+    const router = useRouter();
 
     const [period, setPeriod] = useState(currentPeriod);
     const [searchInput, setSearchInput] = useState('');
@@ -56,7 +54,6 @@ export default function ScheduleManagementPage() {
     const [modal, setModal] = useState<ModalState>({ type: 'none' });
     const [notice, setNotice] = useState<string | null>(null);
     const [generateResult, setGenerateResult] = useState<GenerateResult | null>(null);
-    const [createdPetugas, setCreatedPetugas] = useState<CreatedPetugas | null>(null);
 
     function openModal(next: ModalState) {
         actions.clearError();
@@ -67,7 +64,6 @@ export default function ScheduleManagementPage() {
     function closeModal() {
         setModal({ type: 'none' });
         setGenerateResult(null);
-        setCreatedPetugas(null);
         actions.clearError();
     }
 
@@ -122,14 +118,6 @@ export default function ScheduleManagementPage() {
         }
     }
 
-    async function handleCreatePetugas(input: CreatePetugasInput) {
-        const created = await actions.run(() => userService.create(input));
-        if (created) {
-            setCreatedPetugas(created);
-            petugas.reload();
-        }
-    }
-
     if (authError) return <Alert>{authError}</Alert>;
     if (!user) return <PageLoader />;
 
@@ -143,9 +131,8 @@ export default function ScheduleManagementPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h1 className="text-2xl font-bold text-primary">Manajemen Jadwal</h1>
                     <div className="flex flex-wrap gap-2">
-                        <Button variant="accent" onClick={() => openModal({ type: 'petugas' })}>
-                            <UserPlus className="size-4" aria-hidden="true" />
-                            Tambah Petugas
+                        <Button variant="accent" onClick={() => router.push('/admin/petugas')}>
+                            Daftar Petugas
                         </Button>
                         <Button onClick={() => openModal({ type: 'generate' })}>
                             <WandSparkles className="size-4" aria-hidden="true" />
@@ -237,16 +224,6 @@ export default function ScheduleManagementPage() {
                         onSubmit={(values) => handleReplace(modal.row, values)}
                     />
                 )}
-            </Modal>
-
-            <Modal open={modal.type === 'petugas'} title="Tambah Petugas" onClose={closeModal}>
-                <AddPetugasForm
-                    onSubmit={handleCreatePetugas}
-                    loading={actions.busy}
-                    error={actions.error}
-                    created={createdPetugas}
-                    onClose={closeModal}
-                />
             </Modal>
 
             <Modal open={modal.type === 'detail'} title="Detail Kehadiran" onClose={closeModal}>

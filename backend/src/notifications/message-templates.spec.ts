@@ -42,6 +42,17 @@ describe('message-templates', () => {
         expect(text).toContain('pukul 07.00 WIT');
     });
 
+    it('pesan grup memuat nama kategori bila diberikan', () => {
+        const text = groupSchedule({
+            date: '2026-12-08',
+            category: 'PST',
+            startTime: '08:00',
+            endTime: '16:00',
+            people: [{ name: 'Olivia', izin: false }],
+        });
+        expect(text).toContain('*Jadwal Jaga PST - Selasa, 8 Desember 2026*');
+    });
+
     it('pesan grup: daftar bernomor, izin diberi tanda, tanpa nomor HP', () => {
         const text = groupSchedule({
             date: '2026-12-08',

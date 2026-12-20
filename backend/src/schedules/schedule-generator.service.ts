@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import {
   currentPeriod,
@@ -34,9 +34,16 @@ export class ScheduleGeneratorService {
   constructor(private readonly prisma: PrismaService) { }
 
   async generate(dto: GenerateScheduleDto): Promise<GenerateResult> {
-    const { period } = dto;
+    const { period, categoryId } = dto;
     if (period < currentPeriod()) {
       throw new BadRequestException('Tidak bisa membuat jadwal untuk bulan yang sudah lewat.');
+    }
+    const category = await this.prisma.category.findUnique({
+      where: { id: categoryId },
+      select: { id: true },
+    });
+    if (!category) {
+      throw new NotFoundException('Kategori tidak ditemukan.');
     }
 
     const workDates = this.resolveWorkDates(dto);
@@ -49,7 +56,7 @@ export class ScheduleGeneratorService {
     // Tanggal yang sudah punya jadwal tidak ditimpa. Petugas yang sudah jaga bulan ini tidak dipilih lagi.
     const { start, end } = periodRange(period);
     const schedules = await this.prisma.schedule.findMany({
-      where: { date: { gte: start, lte: end } },
+      where: { date: { gte: start, lte: end }, categoryId },
       select: { id: true, date: true, assignments: { select: { userId: true } } },
     });
     const existingByDate = new Map<string, ExistingSchedule>();
@@ -73,7 +80,7 @@ export class ScheduleGeneratorService {
     }
 
     const petugas = await this.prisma.user.findMany({
-      where: { role: Role.PETUGAS, isActive: true, id: { notIn: [...busyUserIds] } },
+      where: { role: Role.PETUGAS, isActive: true, categoryId, id: { notIn: [...busyUserIds] } },
       select: { id: true },
     });
     const lastDuty = await this.findLastDutyDates(
@@ -88,7 +95,7 @@ export class ScheduleGeneratorService {
         lastDutyDate: lastDuty.get(user.id) ?? null,
       })),
     });
-    await this.persist(plan.days, existingByDate, period);
+    await this.persist(plan.days, existingByDate, period, categoryId);
 
     const totalNeeded = slots.reduce((sum, slot) => sum + slot.needed, 0);
     const shortage = Math.max(0, totalNeeded - petugas.length);
@@ -136,6 +143,7 @@ export class ScheduleGeneratorService {
     days: PlanDay[],
     existingByDate: Map<string, ExistingSchedule>,
     period: string,
+    categoryId: string,
   ): Promise<void> {
     if (days.length === 0) return;
 
@@ -149,6 +157,7 @@ export class ScheduleGeneratorService {
       return this.prisma.schedule.create({
         data: {
           date: toDbDate(day.date),
+          categoryId,
           assignments: { create: day.userIds.map((userId) => ({ userId, period })) },
         },
         select: { id: true },

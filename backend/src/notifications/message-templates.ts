@@ -55,18 +55,26 @@ export function tomorrowReminder(input: DutyMessageInput): string {
 
 export interface GroupMessageInput {
     date: string;
+    // Nama kategori petugas (PST, TESTEGA, dst); bila ada, ikut di judul pesan.
+    category?: string;
     startTime: string;
     endTime: string;
     people: { name: string; izin: boolean }[];
 }
 
 // Pesan ke grup: siapa saja yang jaga hari ini (tanpa nomor HP).
-export function groupSchedule({ date, startTime, endTime, people }: GroupMessageInput): string {
+export function groupSchedule({
+    date,
+    category,
+    startTime,
+    endTime,
+    people,
+}: GroupMessageInput): string {
     const lines = people.map(
         (person, index) => `${index + 1}. ${person.name}${person.izin ? ' (izin)' : ''}`,
     );
     return [
-        `*Jadwal Jaga ${formatDateId(date)}*`,
+        `*Jadwal Jaga ${category ? `${category} - ` : ''}${formatDateId(date)}*`,
         `Pukul ${clock(startTime)} - ${clock(endTime)} WIT`,
         ...lines,
     ].join('\n');

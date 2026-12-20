@@ -6,6 +6,10 @@ export class AddAssignmentDto {
   @Matches(DATE_PATTERN, { message: 'Tanggal harus berformat YYYY-MM-DD.' })
   date!: string;
 
+  // Jadwal milik kategori ini; petugas yang dipilih harus anggota kategori yang sama.
+  @Matches(ID_PATTERN, { message: 'Kategori wajib dipilih.' })
+  categoryId!: string;
+
 
   @Matches(ID_PATTERN, { message: ID_INVALID_MESSAGE })
   userId!: string;

@@ -65,7 +65,15 @@ export class NotificationSchedulerService {
                 id: true,
                 status: true,
                 user: { select: { id: true, name: true, phone: true, isActive: true } },
-                schedule: { select: { date: true, startTime: true, endTime: true } },
+                schedule: {
+                    select: {
+                        id: true,
+                        date: true,
+                        startTime: true,
+                        endTime: true,
+                        category: { select: { name: true } },
+                    },
+                },
             },
         });
 
@@ -76,6 +84,8 @@ export class NotificationSchedulerService {
             phone: row.user.phone,
             isActive: row.user.isActive,
             status: row.status,
+            scheduleId: row.schedule.id,
+            category: row.schedule.category.name,
             date: fromDbDate(row.schedule.date),
             startTime: row.schedule.startTime,
             endTime: row.schedule.endTime,

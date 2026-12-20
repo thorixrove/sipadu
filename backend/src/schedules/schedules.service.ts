@@ -53,9 +53,10 @@ const PERIOD_CONFLICT_MESSAGE =
 export class SchedulesService {
     constructor(private readonly prisma: PrismaService) { }
 
-    async list({ period = currentPeriod(), search, page, limit }: QuerySchedulesDto) {
+    async list({ period = currentPeriod(), categoryId, search, page, limit }: QuerySchedulesDto) {
         const where: Prisma.ScheduleAssignmentWhereInput = {
             period,
+            ...(categoryId ? { schedule: { categoryId } } : {}),
             ...(search ? { user: { name: { contains: search, mode: 'insensitive' } } } : {}),
         };
 
@@ -81,10 +82,11 @@ export class SchedulesService {
         if (!isValidDateString(dto.date)) {
             throw new BadRequestException('Tanggal tidak valid.');
         }
-        await this.requireActivePetugas(dto.userId);
+        await this.requireActivePetugas(dto.userId, dto.categoryId);
 
+        const scheduleKey = { date: toDbDate(dto.date), categoryId: dto.categoryId };
         const schedule = await this.prisma.schedule.findUnique({
-            where: { date: toDbDate(dto.date) },
+            where: { date_categoryId: scheduleKey },
             select: { assignments: { select: { userId: true } } },
         });
         const assigned = schedule?.assignments ?? [];
@@ -104,8 +106,8 @@ export class SchedulesService {
                 user: { connect: { id: dto.userId } },
                 schedule: {
                     connectOrCreate: {
-                        where: { date: toDbDate(dto.date) },
-                        create: { date: toDbDate(dto.date) },
+                        where: { date_categoryId: scheduleKey },
+                        create: scheduleKey,
                     },
                 },
             },
@@ -121,6 +123,7 @@ export class SchedulesService {
                 userId: true,
                 period: true,
                 scheduleId: true,
+                schedule: { select: { categoryId: true } },
                 attendance: { select: { id: true } },
             },
         });
@@ -133,7 +136,7 @@ export class SchedulesService {
         if (current.userId === dto.userId) {
             throw new BadRequestException('Petugas yang dipilih sama dengan petugas saat ini.');
         }
-        await this.requireActivePetugas(dto.userId);
+        await this.requireActivePetugas(dto.userId, current.schedule.categoryId);
 
         const sameDay = await this.prisma.scheduleAssignment.findFirst({
             where: { scheduleId: current.scheduleId, userId: dto.userId },
@@ -179,7 +182,7 @@ export class SchedulesService {
     }
 
     // Mengosongkan jadwal bulan ini yang masih aman: mulai hari ini, belum dikonfirmasi, belum ada bukti hadir.
-    async reset({ period }: ResetScheduleDto) {
+    async reset({ period, categoryId }: ResetScheduleDto) {
         const { start, end } = periodRange(period);
         const [removedAssignments, removedDays] = await this.prisma.$transaction([
             this.prisma.scheduleAssignment.deleteMany({
@@ -187,11 +190,11 @@ export class SchedulesService {
                     period,
                     status: AttendanceStatus.MENUNGGU,
                     attendance: { is: null },
-                    schedule: { date: { gte: toDbDate(todayWit()) } },
+                    schedule: { date: { gte: toDbDate(todayWit()) }, categoryId },
                 },
             }),
             this.prisma.schedule.deleteMany({
-                where: { date: { gte: start, lte: end }, assignments: { none: {} } },
+                where: { date: { gte: start, lte: end }, categoryId, assignments: { none: {} } },
             }),
         ]);
         return {
@@ -202,13 +205,16 @@ export class SchedulesService {
         };
     }
 
-    private async requireActivePetugas(userId: string): Promise<void> {
+    private async requireActivePetugas(userId: string, categoryId: string): Promise<void> {
         const user = await this.prisma.user.findFirst({
             where: { id: userId, role: Role.PETUGAS },
-            select: { isActive: true },
+            select: { isActive: true, categoryId: true },
         });
         if (!user) throw new NotFoundException('Petugas tidak ditemukan.');
         if (!user.isActive) throw new BadRequestException('Petugas tidak aktif.');
+        if (user.categoryId !== categoryId) {
+            throw new BadRequestException('Petugas bukan anggota kategori jadwal ini.');
+        }
     }
 
     private async assertNotScheduledInPeriod(userId: string, period: string): Promise<void> {

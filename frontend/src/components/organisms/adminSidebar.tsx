@@ -44,7 +44,9 @@ export default function AdminSidebar({ open, onClose, onLogout }: AdminSidebarPr
             <nav aria-label="Menu admin" className="flex-1 space-y-1 p-3">
                 {adminNavItems.map((item) => {
                     const Icon = icons[item.label] ?? LayoutDashboard;
-                    const active = pathname === item.href;
+                    const active =
+                        pathname === item.href ||
+                        (item.alsoActiveOn?.some((path) => pathname.startsWith(path)) ?? false);
                     const base = 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium';
 
                     if (item.disabled) {

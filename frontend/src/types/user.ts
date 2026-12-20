@@ -1,3 +1,5 @@
+import type { CategoryRef } from './category';
+
 export interface PublicUser {
     id: string;
     name: string;
@@ -5,12 +7,14 @@ export interface PublicUser {
     phone: string;
     isActive: boolean;
     mustChangePassword: boolean;
+    category: CategoryRef | null
 }
 
 export interface CreatePetugasInput {
     name: string;
     phone: string;
     email: string;
+    categoryId: string;
 }
 
 export interface CreatedPetugas {
