@@ -55,7 +55,15 @@ export class UsersImportService {
     return Buffer.from(await workbook.xlsx.writeBuffer());
   }
 
-  async importFromBuffer(buffer: Buffer): Promise<ImportResult> {
+  async importFromBuffer(buffer: Buffer, categoryId: string): Promise<ImportResult> {
+    const category = await this.prisma.category.findUnique({
+      where: { id: categoryId },
+      select: { id: true },
+    });
+    if (!category) {
+      throw new BadRequestException('Kategori tidak ditemukan.');
+    }
+
     const rows = await this.readRows(buffer);
     const failed: ImportResult['failed'] = [];
 
@@ -99,6 +107,7 @@ export class UsersImportService {
       username: string;
       passwordHash: string;
       role: Role;
+      categoryId: string;
     }[] = [];
 
     for (const item of valid) {
@@ -119,6 +128,7 @@ export class UsersImportService {
         username,
         passwordHash: await hash(initialPassword, BCRYPT_ROUNDS),
         role: Role.PETUGAS,
+        categoryId
       });
       accounts.push({ name: item.name, username, phone: item.phone, initialPassword });
     }

@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
+import { ID_PATTERN } from '../../common/utils/id.util';
 import { trimLowerCase, trimString } from '../../common/utils/transform.util';
 
 export class CreateUserDto {
@@ -23,4 +24,9 @@ export class CreateUserDto {
   @IsEmail({}, { message: 'Format email tidak valid.' })
   @MaxLength(100)
   email!: string;
+
+  // Kategori petugas (PST, TESTEGA, dst), diambil dari daftar kategori.
+  @IsString()
+  @Matches(ID_PATTERN, { message: 'Kategori wajib dipilih.' })
+  categoryId!: string;
 }

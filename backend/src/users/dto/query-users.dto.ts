@@ -1,8 +1,8 @@
-import { Transform, Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { emptyToUndefined } from '../../common/utils/transform.util';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { FilterUsersDto } from './filter-users.dto';
 
-export class QueryUsersDto {
+export class QueryUsersDto extends FilterUsersDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -15,10 +15,4 @@ export class QueryUsersDto {
   @Min(1)
   @Max(100)
   limit: number = 10;
-
-  @Transform(emptyToUndefined)
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  search?: string;
 }

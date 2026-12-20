@@ -15,6 +15,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { QueryUsersDto } from './dto/query-users.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { publicUserSelect } from './users.select';
+import { FilterUsersDto } from './dto/filter-users.dto';
 
 export type PublicUser = Prisma.UserGetPayload<{ select: typeof publicUserSelect }>;
 
@@ -29,6 +30,7 @@ export class UsersService {
     const phone = this.requirePhone(dto.phone);
     const username = dto.email.toLowerCase();
     await this.assertUnique({ phone, username });
+    await this.assertCategory(dto.categoryId);
 
     const initialPassword = generatePassword();
     const user = await this.prisma.user.create({
@@ -38,6 +40,7 @@ export class UsersService {
         username,
         passwordHash: await hash(initialPassword, BCRYPT_ROUNDS),
         role: Role.PETUGAS,
+        categoryId: dto.categoryId,
       },
       select: publicUserSelect,
     });
@@ -52,19 +55,8 @@ export class UsersService {
     return { user, initialPassword, whatsapp };
   }
 
-  async findAll({ page, limit, search }: QueryUsersDto) {
-    const where: Prisma.UserWhereInput = {
-      role: Role.PETUGAS,
-      ...(search
-        ? {
-          OR: [
-            { name: { contains: search, mode: 'insensitive' } },
-            { username: { contains: search } },
-            { phone: { contains: search } },
-          ],
-        }
-        : {}),
-    };
+  async findAll({ page, limit, search, categoryId }: QueryUsersDto) {
+    const where = this.buildWhere({ search, categoryId });
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({
@@ -78,6 +70,15 @@ export class UsersService {
     ]);
 
     return { items, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+  }
+
+  // Semua petugas yang cocok dengan filter (tanpa halaman), untuk ekspor Excel.
+  findAllForExport(filter: FilterUsersDto): Promise<PublicUser[]> {
+    return this.prisma.user.findMany({
+      where: this.buildWhere(filter),
+      select: publicUserSelect,
+      orderBy: [{ category: { name: 'asc' } }, { name: 'asc' }],
+    });
   }
 
   findOne(id: string): Promise<PublicUser> {
@@ -100,6 +101,11 @@ export class UsersService {
     if (dto.phone !== undefined) {
       phone = this.requirePhone(dto.phone);
       data.phone = phone;
+    }
+
+    if (dto.categoryId !== undefined) {
+      await this.assertCategory(dto.categoryId);
+      data.category = { connect: { id: dto.categoryId } };
     }
 
     await this.assertUnique({ phone, username, excludeId: id });
@@ -137,6 +143,31 @@ export class UsersService {
 
     await this.prisma.user.delete({ where: { id } });
     return { message: 'Petugas berhasil dihapus.' };
+  }
+
+  private buildWhere({ search, categoryId }: FilterUsersDto): Prisma.UserWhereInput {
+    return {
+      role: Role.PETUGAS,
+      ...(categoryId ? { categoryId } : {}),
+      ...(search
+        ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { username: { contains: search, mode: 'insensitive' } },
+            { phone: { contains: search } },
+            // Nomor tersimpan 62xxx; pencarian 08xxx tetap ketemu.
+            { phone: { contains: search.replace(/^0/, '62') } },
+          ],
+        }
+        : {}),
+    };
+  }
+
+  private async assertCategory(id: string): Promise<void> {
+    const found = await this.prisma.category.findUnique({ where: { id }, select: { id: true } });
+    if (!found) {
+      throw new BadRequestException('Kategori tidak ditemukan.');
+    }
   }
 
   private async findPetugasOrThrow(id: string): Promise<PublicUser> {

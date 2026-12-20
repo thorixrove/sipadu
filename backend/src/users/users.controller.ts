@@ -23,6 +23,9 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersImportService } from './users-import.service';
 import { UsersService } from './users.service';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { FilterUsersDto } from './dto/filter-users.dto';
+import { UsersExportService } from './users-export.service';
+import { ID_PATTERN } from '../common/utils/id.util';
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -34,6 +37,7 @@ export class UsersController {
   constructor(
     private readonly users: UsersService,
     private readonly importer: UsersImportService,
+    private readonly exporter: UsersExportService,
   ) { }
 
   // Route "import/..." harus berada di atas ":id" agar tidak dianggap sebagai id.
@@ -50,14 +54,32 @@ export class UsersController {
   @Post('import')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_SIZE } }))
-  importExcel(@UploadedFile() file: Express.Multer.File | undefined) {
+  importExcel(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body('categoryId') categoryId: string | undefined,
+  ) {
+    if (!categoryId || !ID_PATTERN.test(categoryId)) {
+      throw new BadRequestException('Kategori wajib dipilih.');
+    }
     if (!file) {
       throw new BadRequestException('File Excel (.xlsx) wajib dikirim pada field "file".');
     }
     if (!file.originalname.toLowerCase().endsWith('.xlsx')) {
       throw new BadRequestException('Format file harus .xlsx.');
     }
-    return this.importer.importFromBuffer(file.buffer);
+    return this.importer.importFromBuffer(file.buffer, categoryId);
+  }
+
+  // Dikirim sebagai file (bukan JSON), jadi memakai @Res(). Harus di atas ":id".
+  @Get('export')
+  async exportExcel(@Query() query: FilterUsersDto, @Res() res: Response): Promise<void> {
+    const rows = await this.users.findAllForExport(query);
+    const buffer = await this.exporter.build(rows);
+    res.set({
+      'Content-Type': XLSX_MIME,
+      'Content-Disposition': 'attachment; filename="daftar-petugas.xlsx"',
+    });
+    res.send(buffer);
   }
 
   @Get()

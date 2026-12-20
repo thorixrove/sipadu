@@ -11,6 +11,7 @@ import { SchedulesModule } from './schedules/schedules.module';
 import { UsersModule } from './users/users.module';
 import { AttendancesModule } from './attendances/attendances.module';
 import { ReportsModule } from './reports/reports.module';
+import { CategoriesModule } from './categories/categories.module';
 
 
 @Module({
@@ -20,6 +21,7 @@ import { ReportsModule } from './reports/reports.module';
     PrismaModule,
     AuthModule,
     UsersModule,
+    CategoriesModule,
     SchedulesModule,
     AttendancesModule,
     HealthModule,
