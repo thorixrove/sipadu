@@ -40,7 +40,7 @@ function Summary({ result, onClose }: { result: GenerateResult; onClose: () => v
                     <p className="font-medium">Tanggal yang belum terisi:</p>
                     <p className="mt-1">{result.unfilledDates.map(formatDateShort).join(', ')}</p>
                     <p className="mt-2 text-slate-600">
-                        Tambahkan petugas lewat tombol Tambah Petugas, lalu jalankan Generate Jadwal lagi.
+                        Tambahkan petugas lewat tombol Daftar Petugas, lalu jalankan Generate Jadwal lagi.
                         Tanggal yang sudah terisi tidak akan berubah.
                     </p>
                 </div>

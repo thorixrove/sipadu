@@ -23,6 +23,11 @@ export interface GenerateScheduleInput {
     includeWeekends: boolean;
 }
 
+// Permintaan ke server: isian form ditambah kategori yang sedang dikelola.
+export interface GenerateScheduleRequest extends GenerateScheduleInput {
+    categoryId: string;
+}
+
 export interface GenerateResult {
     period: string;
     createdDays: number;
@@ -34,6 +39,7 @@ export interface GenerateResult {
 
 export interface AddAssignmentInput {
     date: string;
+    categoryId: string;
     userId: string;
     force: boolean;
 }

@@ -25,6 +25,8 @@ import { currentPeriod, formatDateLong, periodLabel, periodOf, shiftPeriod } fro
 import { scheduleService } from '@/lib/scheduleService';
 import type { GenerateResult, GenerateScheduleInput, ScheduleRow } from '@/types/schedule';
 import AttendanceDetailPanel from '@/components/organisms/attendanceDetailPanel';
+import Select from '@/components/atoms/select';
+import { useCategories } from '@/hooks/useCategories';
 
 const PAGE_SIZE = 10;
 
@@ -43,12 +45,18 @@ export default function ScheduleManagementPage() {
     const router = useRouter();
 
     const [period, setPeriod] = useState(currentPeriod);
+    const [chosenCategory, setChosenCategory] = useState('');
     const [searchInput, setSearchInput] = useState('');
     const [page, setPage] = useState(1);
     const search = useDebouncedValue(searchInput.trim(), 350);
 
-    const schedules = useSchedules({ period, search, page, limit: PAGE_SIZE });
-    const petugas = useActivePetugas();
+    // Kategori yang sedang dikelola; bila belum dipilih, memakai kategori pertama.
+    const categories = useCategories();
+    const categoryId = chosenCategory || categories.categories[0]?.id || '';
+    const categoryName = categories.categories.find((item) => item.id === categoryId)?.name ?? '';
+
+    const schedules = useSchedules({ period, categoryId, search, page, limit: PAGE_SIZE });
+    const petugas = useActivePetugas(categoryId);
     const actions = useScheduleActions(schedules.reload);
 
     const [modal, setModal] = useState<ModalState>({ type: 'none' });
@@ -72,8 +80,13 @@ export default function ScheduleManagementPage() {
         setPage(1);
     }
 
+    function changeCategory(next: string) {
+        setChosenCategory(next);
+        setPage(1);
+    }
+
     async function handleGenerate(values: GenerateScheduleInput) {
-        const result = await actions.run(() => scheduleService.generate(values));
+        const result = await actions.run(() => scheduleService.generate({ ...values, categoryId }));
         if (result) {
             setGenerateResult(result);
             changePeriod(result.period);
@@ -81,7 +94,7 @@ export default function ScheduleManagementPage() {
     }
 
     async function handleAdd(values: AssignmentValues) {
-        const added = await actions.run(() => scheduleService.add(values));
+        const added = await actions.run(() => scheduleService.add({ ...values, categoryId }));
         if (added) {
             changePeriod(periodOf(added.date));
             setNotice(`Jadwal ${added.user.name} pada ${formatDateLong(added.date)} ditambahkan.`);
@@ -110,7 +123,7 @@ export default function ScheduleManagementPage() {
     }
 
     async function handleReset() {
-        const result = await actions.run(() => scheduleService.reset(period));
+        const result = await actions.run(() => scheduleService.reset(period, categoryId));
         if (result) {
             setPage(1);
             setNotice(`Jadwal ${periodLabel(period)} dikosongkan: ${result.message}`);
@@ -148,6 +161,12 @@ export default function ScheduleManagementPage() {
                 {notice && <Alert variant="success">{notice}</Alert>}
                 {schedules.error && <Alert>{schedules.error}</Alert>}
 
+                {categories.loaded && categories.categories.length === 0 && (
+                    <Alert>
+                        Belum ada kategori petugas. Buat dulu lewat Daftar Petugas, tombol Kelola Kategori.
+                    </Alert>
+                )}
+
                 <section
                     className="space-y-4 rounded-xl bg-white p-4 shadow-sm sm:p-5"
                     aria-labelledby="list-title"
@@ -156,14 +175,28 @@ export default function ScheduleManagementPage() {
                         <h2 id="list-title" className="text-lg font-semibold text-slate-900">
                             Daftar Jadwal Petugas
                         </h2>
-                        <SearchBar
-                            value={searchInput}
-                            onChange={(v) => {
-                                setSearchInput(v);
-                                setPage(1);
-                            }}
-                            placeholder="Cari nama petugas"
-                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Select
+                                aria-label="Kategori petugas"
+                                className="w-auto"
+                                value={categoryId}
+                                onChange={(event) => changeCategory(event.target.value)}
+                            >
+                                {categories.categories.map((category) => (
+                                    <option key={category.id} value={category.id}>
+                                        {category.name}
+                                    </option>
+                                ))}
+                            </Select>
+                            <SearchBar
+                                value={searchInput}
+                                onChange={(v) => {
+                                    setSearchInput(v);
+                                    setPage(1);
+                                }}
+                                placeholder="Cari nama petugas"
+                            />
+                        </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -190,7 +223,7 @@ export default function ScheduleManagementPage() {
                 </section>
             </div>
 
-            <Modal open={modal.type === 'generate'} title="Generate Jadwal" onClose={closeModal}>
+            <Modal open={modal.type === 'generate'} title={`Generate Jadwal ${categoryName}`} onClose={closeModal}>
                 <GenerateScheduleForm
                     defaultPeriod={period < currentPeriod() ? currentPeriod() : period}
                     activePetugasCount={petugas.petugas.length}
@@ -202,7 +235,7 @@ export default function ScheduleManagementPage() {
                 />
             </Modal>
 
-            <Modal open={modal.type === 'add'} title="Tambah Jadwal" onClose={closeModal}>
+            <Modal open={modal.type === 'add'} title={`Tambah Jadwal ${categoryName}`} onClose={closeModal}>
                 <AssignmentForm
                     mode="add"
                     petugas={petugas.petugas}
@@ -248,7 +281,7 @@ export default function ScheduleManagementPage() {
             <ConfirmDialog
                 open={modal.type === 'reset'}
                 title="Kosongkan Jadwal"
-                message={`Hapus semua jadwal ${periodLabel(period)} mulai hari ini yang belum dikonfirmasi dan belum ada bukti kehadiran? Jadwal yang sudah berjalan tidak ikut terhapus.`}
+                message={`Hapus semua jadwal ${categoryName} ${periodLabel(period)} mulai hari ini yang belum dikonfirmasi dan belum ada bukti kehadiran? Jadwal yang sudah berjalan tidak ikut terhapus.`}
                 confirmLabel="Kosongkan"
                 loading={actions.busy}
                 error={actions.error}

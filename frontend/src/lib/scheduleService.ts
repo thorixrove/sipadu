@@ -1,7 +1,7 @@
 import type {
     AddAssignmentInput,
     GenerateResult,
-    GenerateScheduleInput,
+    GenerateScheduleRequest,
     ReplaceAssignmentInput,
     ResetResult,
     ScheduleList,
@@ -12,6 +12,7 @@ import { toQueryString } from './queryString';
 
 interface ListParams {
     period: string;
+    categoryId: string;
     search?: string;
     page: number;
     limit: number;
@@ -21,11 +22,11 @@ export const scheduleService = {
     list: (params: ListParams): Promise<ScheduleList> =>
         apiRequest<ScheduleList>(`/schedules?${toQueryString({ ...params })}`),
 
-    generate: (input: GenerateScheduleInput): Promise<GenerateResult> =>
+    generate: (input: GenerateScheduleRequest): Promise<GenerateResult> =>
         apiRequest<GenerateResult>('/schedules/generate', { method: 'POST', body: input }),
 
-    reset: (period: string): Promise<ResetResult> =>
-        apiRequest<ResetResult>('/schedules/reset', { method: 'POST', body: { period } }),
+    reset: (period: string, categoryId: string): Promise<ResetResult> =>
+        apiRequest<ResetResult>('/schedules/reset', { method: 'POST', body: { period, categoryId } }),
 
     add: (input: AddAssignmentInput): Promise<ScheduleRow> =>
         apiRequest<ScheduleRow>('/schedules/assignments', { method: 'POST', body: input }),

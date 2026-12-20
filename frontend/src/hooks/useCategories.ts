@@ -32,5 +32,5 @@ export function useCategories() {
 
     const reload = useCallback(() => setVersion((current) => current + 1), []);
 
-    return { categories: state.categories, error: state.error, reload };
+    return { categories: state.categories, error: state.error, loaded: state.version === version, reload };
 }

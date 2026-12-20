@@ -7,6 +7,7 @@ import type { ScheduleList } from '@/types/schedule';
 
 interface Params {
     period: string;
+    categoryId: string;
     search: string;
     page: number;
     limit: number;
@@ -18,15 +19,17 @@ interface Result {
     error: string | null;
 }
 
-export function useSchedules({ period, search, page, limit }: Params) {
+export function useSchedules({ period, categoryId, search, page, limit }: Params) {
     const [version, setVersion] = useState(0);
     const [result, setResult] = useState<Result>({ key: '', data: null, error: null });
-    const key = `${period}|${search}|${page}|${limit}|${version}`;
+    const key = `${period}|${categoryId}|${search}|${page}|${limit}|${version}`;
 
     useEffect(() => {
+        // Menunggu kategori terpilih agar tidak memuat jadwal semua kategori.
+        if (!categoryId) return;
         let active = true;
         scheduleService
-            .list({ period, search, page, limit })
+            .list({ period, categoryId, search, page, limit })
             .then((data) => active && setResult({ key, data, error: null }))
             .catch(
                 (caught: unknown) => active && setResult({ key, data: null, error: errorMessage(caught) }),
@@ -34,7 +37,7 @@ export function useSchedules({ period, search, page, limit }: Params) {
         return () => {
             active = false;
         };
-    }, [key, period, search, page, limit]);
+    }, [key, period, categoryId, search, page, limit]);
 
     const reload = useCallback(() => setVersion((current) => current + 1), []);
 

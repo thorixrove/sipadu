@@ -14,8 +14,8 @@ export const userService = {
         apiRequest<CreatedPetugas>('/users', { method: 'POST', body: input }),
 
     // Maksimal 100 petugas per permintaan (batas backend). Dipakai untuk pilihan di form jadwal.
-    list: (): Promise<Paginated<PublicUser>> =>
-        apiRequest<Paginated<PublicUser>>('/users?limit=100'),
+    list: (categoryId?: string): Promise<Paginated<PublicUser>> =>
+        apiRequest<Paginated<PublicUser>>(`/users?${toQueryString({ limit: 100, categoryId })}`),
 
     // Daftar petugas per halaman, dengan pencarian dan filter kategori.
     listPage: (

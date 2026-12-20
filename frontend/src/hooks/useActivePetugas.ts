@@ -12,14 +12,16 @@ interface State {
 }
 
 // Daftar petugas aktif untuk pilihan (dropdown) pada form jadwal.
-export function useActivePetugas() {
+export function useActivePetugas(categoryId: string) {
     const [version, setVersion] = useState(0);
     const [state, setState] = useState<State>({ version: -1, petugas: [], error: null });
 
     useEffect(() => {
+        // Menunggu kategori terpilih.
+        if (!categoryId) return;
         let active = true;
         userService
-            .list()
+            .list(categoryId)
             .then(({ items }) => {
                 if (active)
                     setState({ version, petugas: items.filter((user) => user.isActive), error: null });
@@ -30,9 +32,12 @@ export function useActivePetugas() {
         return () => {
             active = false;
         };
-    }, [version]);
+    }, [version, categoryId]);
 
     const reload = useCallback(() => setVersion((current) => current + 1), []);
 
-    return { petugas: state.petugas, error: state.error, loading: state.version !== version, reload };
+    // Data kategori lain yang masih tersisa saat berpindah kategori tidak ditampilkan.
+    const petugas = state.petugas.filter((user) => user.category?.id === categoryId);
+
+    return { petugas, error: state.error, loading: state.version !== version, reload };
 }
