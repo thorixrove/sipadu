@@ -11,5 +11,5 @@ export const adminNavItems: AdminNavItem[] = [
     { label: 'Dashboard', href: '/admin/dashboard' },
     { label: 'Manajemen Jadwal', href: '/admin/jadwal', alsoActiveOn: ['/admin/petugas'] },
     { label: 'Rekap Jadwal', href: '/admin/rekap' },
-    { label: 'Notifikasi', href: '/admin/notifikasi' },
+    { label: 'Notifikasi', href: '/admin/notifikasi', alsoActiveOn: ['/admin/notifikasi/pengaturan'] },
 ];

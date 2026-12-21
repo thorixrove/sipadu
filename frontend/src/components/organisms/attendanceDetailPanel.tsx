@@ -10,6 +10,7 @@ import { attendanceService } from '@/lib/attendanceService';
 import { formatDateLong, formatPhone, formatTimeWit } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
 import type { AttendanceDetail } from '@/types/mySchedule';
+import MapEmbed from '@/components/molecules/mapEmbed';
 
 interface PanelState {
     id: string;
@@ -105,6 +106,14 @@ export default function AttendanceDetailPanel({ assignmentId }: { assignmentId: 
                     </Row>
                 )}
             </dl>
+
+            {attendance && (
+                <MapEmbed
+                    latitude={attendance.latitude}
+                    longitude={attendance.longitude}
+                    label={`Peta lokasi absen ${detail.user.name}`}
+                />
+            )}
         </div>
     );
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Settings } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Alert from '@/components/atoms/alert';
 import Button from '@/components/atoms/button';
@@ -25,6 +26,7 @@ const PAGE_SIZE = 10;
 export default function NotificationsPage() {
     const { user, error: authError } = useRequireAuth({ role: 'ADMIN' });
     const logout = useLogout();
+    const router = useRouter();
 
     const [filters, setFilters] = useState<NotificationFilters>({ status: '', type: '' });
     const [page, setPage] = useState(1);
@@ -71,10 +73,16 @@ export default function NotificationsPage() {
                             Pesan dikirim otomatis oleh sistem setiap 5 menit. Tidak perlu diproses manual.
                         </p>
                     </div>
-                    <Button variant="secondary" onClick={handleRefresh} loading={list.loading}>
-                        <RefreshCw className="size-4" aria-hidden="true" />
-                        Muat Ulang
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="secondary" onClick={() => router.push('/admin/notifikasi/pengaturan')}>
+                            <Settings className="size-4" aria-hidden="true" />
+                            Pengaturan Pesan
+                        </Button>
+                        <Button variant="secondary" onClick={handleRefresh} loading={list.loading}>
+                            <RefreshCw className="size-4" aria-hidden="true" />
+                            Muat Ulang
+                        </Button>
+                    </div>
                 </div>
 
                 {notice && <Alert variant="success">{notice}</Alert>}
