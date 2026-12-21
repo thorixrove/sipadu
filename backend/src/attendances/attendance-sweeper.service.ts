@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SWEEP_MIN_INTERVAL_MS } from './attendance.constants';
 import { isPastDeadline } from './utils/attendance-window';
 import { AttendancePlottingService } from './attendance-plotting.service';
+import { SettingsService } from '../settings/settings.service';
 
 // Jadwal yang tidak dikonfirmasi sampai batas waktu menjadi Tidak Hadir, lalu dicarikan pengganti
 // secara otomatis (plotting) bila hari jaga masih berjalan.
@@ -19,6 +20,7 @@ export class AttendanceSweeperService {
         private readonly prisma: PrismaService,
         private readonly clock: ClockService,
         private readonly plotting: AttendancePlottingService,
+        private readonly settings: SettingsService
     ) { }
 
     @Cron(CronExpression.EVERY_5_MINUTES)
@@ -38,6 +40,8 @@ export class AttendanceSweeperService {
         this.lastRunAt = now.getTime();
 
         const today = this.clock.todayWit();
+        // Memuat ulang pengaturan waktu (bila diubah dari proses lain) sebelum menghitung batas konfirmasi.
+        await this.settings.getTiming();
         const pending = await this.prisma.scheduleAssignment.findMany({
             where: {
                 status: AttendanceStatus.MENUNGGU,

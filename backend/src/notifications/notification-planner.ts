@@ -2,6 +2,7 @@ import { AttendanceStatus, NotificationType } from '@prisma/client';
 import { isPastDeadline } from '../attendances/utils/attendance-window';
 import { TODAY_REMINDER_TIME, TOMORROW_REMINDER_TIME } from './notification.constants';
 import { groupSchedule, todayReminder, tomorrowReminder } from './message-templates';
+import type { TemplateKey } from './message-template-defaults';
 
 export interface PlanAssignment {
     id: string;
@@ -38,6 +39,8 @@ export interface PlanInput {
     assignments: PlanAssignment[];
     groupTarget: string | null;
     appUrl: string;
+    // Isi template dari pengaturan admin; yang tidak diisi memakai template bawaan.
+    templates?: Partial<Record<TemplateKey, string>>;
 }
 
 const WIT_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -56,7 +59,7 @@ function toMinutes(time: string): number {
 // Bersifat idempoten: aman dipanggil berulang (dedupeKey mencegah pesan ganda), dan otomatis
 // menyusul bila server sempat mati atau tertidur saat jam kirim.
 export function planNotifications(input: PlanInput): NewNotification[] {
-    const { now, today, tomorrow, assignments, groupTarget, appUrl } = input;
+    const { now, today, tomorrow, assignments, groupTarget, appUrl, templates } = input;
     const minutes = witMinutes(now);
     const result: NewNotification[] = [];
 
@@ -86,7 +89,7 @@ export function planNotifications(input: PlanInput): NewNotification[] {
                 userId: assignment.userId,
                 type: NotificationType.JADWAL_PRIBADI,
                 target: assignment.phone,
-                message: todayReminder(dutyInput(assignment)),
+                message: todayReminder(dutyInput(assignment), templates?.PRIBADI_HARI_H),
                 dedupeKey: `pribadi:${assignment.id}:hari-h`,
             });
         }
@@ -102,16 +105,19 @@ export function planNotifications(input: PlanInput): NewNotification[] {
                     userId: null,
                     type: NotificationType.JADWAL_GRUP,
                     target: groupTarget,
-                    message: groupSchedule({
-                        date: today,
-                        category: members[0].category,
-                        startTime: members[0].startTime,
-                        endTime: members[0].endTime,
-                        people: members.map((a) => ({
-                            name: a.name,
-                            izin: a.status === AttendanceStatus.IZIN,
-                        })),
-                    }),
+                    message: groupSchedule(
+                        {
+                            date: today,
+                            category: members[0].category,
+                            startTime: members[0].startTime,
+                            endTime: members[0].endTime,
+                            people: members.map((a) => ({
+                                name: a.name,
+                                izin: a.status === AttendanceStatus.IZIN,
+                            })),
+                        },
+                        templates?.GRUP,
+                    ),
                     dedupeKey: `grup:${scheduleId}`,
                 });
             }
@@ -125,7 +131,7 @@ export function planNotifications(input: PlanInput): NewNotification[] {
                 userId: assignment.userId,
                 type: NotificationType.JADWAL_PRIBADI,
                 target: assignment.phone,
-                message: tomorrowReminder(dutyInput(assignment)),
+                message: tomorrowReminder(dutyInput(assignment), templates?.PRIBADI_H_MIN_1),
                 dedupeKey: `pribadi:${assignment.id}:h-1`,
             });
         }

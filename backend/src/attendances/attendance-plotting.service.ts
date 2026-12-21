@@ -10,9 +10,10 @@ import {
 import { NewNotification } from '../notifications/notification-planner';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { REPLACEMENT_CONFIRM_MINUTES } from './attendance.constants';
+import { SettingsService } from '../settings/settings.service';
 import { witInstant } from './utils/attendance-window';
 import { pickReplacement } from './utils/replacement-picker';
+
 
 const MINUTE_MS = 60_000;
 
@@ -56,6 +57,7 @@ export class AttendancePlottingService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly notifications: NotificationsService,
+        private readonly settings: SettingsService,
         config: ConfigService,
     ) {
         this.appUrl = config.get<string>('FRONTEND_URL') ?? '';
@@ -69,6 +71,7 @@ export class AttendancePlottingService {
     ): Promise<void> {
         const date = fromDbDate(item.schedule.date);
         const shiftEnd = witInstant(date, item.schedule.endTime);
+        const { replacementConfirmMinutes } = await this.settings.getTiming();
 
         // Satu transaksi: tanda Tidak Hadir dan penugasan pengganti tersimpan bersamaan atau tidak sama sekali.
         const outcome = await this.prisma.$transaction(async (tx): Promise<Outcome | null> => {
@@ -119,7 +122,7 @@ export class AttendancePlottingService {
 
             // Pengganti diberi waktu konfirmasi sendiri, paling lama sampai shift selesai.
             const deadlineAt = new Date(
-                Math.min(now.getTime() + REPLACEMENT_CONFIRM_MINUTES * MINUTE_MS, shiftEnd.getTime()),
+                Math.min(now.getTime() + replacementConfirmMinutes * MINUTE_MS, shiftEnd.getTime()),
             );
             const created = await tx.scheduleAssignment.create({
                 data: {
@@ -148,14 +151,17 @@ export class AttendancePlottingService {
                 where: { role: Role.ADMIN, isActive: true },
                 select: { id: true, phone: true },
             });
-            const adminMessage = plottingAdminMessage({
-                result: outcome.kind as PlottingResult,
-                petugas: item.user.name,
-                category: item.schedule.category.name,
-                date,
-                replacement: outcome.kind === 'DITUNJUK' ? outcome.replacement.name : null,
-                appUrl: this.appUrl,
-            });
+            const adminMessage = plottingAdminMessage(
+                {
+                    result: outcome.kind as PlottingResult,
+                    petugas: item.user.name,
+                    category: item.schedule.category.name,
+                    date,
+                    replacement: outcome.kind === 'DITUNJUK' ? outcome.replacement.name : null,
+                    appUrl: this.appUrl,
+                },
+                await this.settings.getTemplate('PLOTTING_ADMIN'),
+            );
             const items: NewNotification[] = admins.map((admin) => ({
                 userId: admin.id,
                 type: NotificationType.PLOTTING_ADMIN,
@@ -169,16 +175,19 @@ export class AttendancePlottingService {
                     userId: outcome.replacement.id,
                     type: NotificationType.JADWAL_PENGGANTI,
                     target: outcome.replacement.phone,
-                    message: replacementAssignedMessage({
-                        name: outcome.replacement.name,
-                        original: item.user.name,
-                        category: item.schedule.category.name,
-                        date,
-                        startTime: item.schedule.startTime,
-                        endTime: item.schedule.endTime,
-                        deadlineAt: outcome.deadlineAt,
-                        appUrl: this.appUrl,
-                    }),
+                    message: replacementAssignedMessage(
+                        {
+                            name: outcome.replacement.name,
+                            original: item.user.name,
+                            category: item.schedule.category.name,
+                            date,
+                            startTime: item.schedule.startTime,
+                            endTime: item.schedule.endTime,
+                            deadlineAt: outcome.deadlineAt,
+                            appUrl: this.appUrl,
+                        },
+                        await this.settings.getTemplate('PENGGANTI'),
+                    ),
                     dedupeKey: `pengganti:${outcome.assignmentId}`,
                 });
             }

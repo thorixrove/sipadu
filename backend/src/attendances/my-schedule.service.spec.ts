@@ -1,6 +1,7 @@
 import { BadRequestException, Logger } from '@nestjs/common';
 import { NotificationType } from '@prisma/client';
 import { MyScheduleService } from './my-schedule.service';
+import { TEMPLATE_DEFINITIONS, type TemplateKey } from '../notifications/message-template-defaults'
 
 // Penugasan petugas Olivia (kategori PST) pada 21 Des 2026 pukul 08.00; batas konfirmasi 11.00 WIT.
 const pending = {
@@ -28,6 +29,9 @@ function setup() {
         },
     };
     const notifications = { enqueue: jest.fn().mockResolvedValue(1) };
+    const settings = {
+        getTemplate: jest.fn(async (key: TemplateKey) => TEMPLATE_DEFINITIONS[key].body),
+    };
     const clock = {
         now: () => new Date('2026-12-20T00:00:00.000Z'),
         todayWit: () => '2026-12-20',
@@ -40,9 +44,10 @@ function setup() {
         clock as never,
         {} as never,
         notifications as never,
+        settings as never,
         config as never,
     );
-    return { service, prisma, notifications };
+    return { service, prisma, notifications, settings };
 }
 
 describe('MyScheduleService - izin', () => {
@@ -66,6 +71,16 @@ describe('MyScheduleService - izin', () => {
         });
         expect(items[0].message).toContain('Olivia (PST)');
         expect(items[0].message).toContain('Usulan pengganti: belum ada');
+    });
+
+    it('pesan ke admin memakai template dari pengaturan', async () => {
+        const { service, notifications, settings } = setup();
+        settings.getTemplate.mockResolvedValue('IZIN: {petugas} / {alasan}');
+
+        await service.submitIzin('u1', 'a1', { reason: 'Anak sakit' });
+
+        expect(settings.getTemplate).toHaveBeenCalledWith('IZIN_ADMIN');
+        expect(notifications.enqueue.mock.calls[0][0][0].message).toBe('IZIN: Olivia / Anak sakit');
     });
 
     it('izin dengan usulan pengganti yang memenuhi syarat', async () => {

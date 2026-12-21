@@ -20,6 +20,18 @@ export function witInstant(date: string, time: string): Date {
     return new Date(`${date}T${time}:00+09:00`);
 }
 
+// Batas konfirmasi yang sedang berlaku. Bawaannya dari konstanta; SettingsService menyetelnya sesuai
+// pengaturan admin setiap kali pengaturan dimuat.
+let deadlineAfterStartMinutes = DEADLINE_AFTER_START_MINUTES;
+
+export function configureWindow(config: { deadlineAfterStartMinutes: number }): void {
+    deadlineAfterStartMinutes = config.deadlineAfterStartMinutes;
+}
+
+export function resetWindowConfig(): void {
+    deadlineAfterStartMinutes = DEADLINE_AFTER_START_MINUTES;
+}
+
 // deadlineOverride: batas konfirmasi khusus (pengganti hasil plotting otomatis); kosong = aturan jadwal.
 export function getWindow(
     date: string,
@@ -29,7 +41,7 @@ export function getWindow(
     const start = witInstant(date, startTime).getTime();
     return {
         opensAt: new Date(start - OPENS_BEFORE_START_MINUTES * MINUTE_MS),
-        deadlineAt: deadlineOverride ?? new Date(start + DEADLINE_AFTER_START_MINUTES * MINUTE_MS),
+        deadlineAt: deadlineOverride ?? new Date(start + deadlineAfterStartMinutes * MINUTE_MS),
     };
 }
 

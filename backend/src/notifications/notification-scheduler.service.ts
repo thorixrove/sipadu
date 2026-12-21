@@ -6,6 +6,7 @@ import { fromDbDate, toDbDate } from '../common/utils/date.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from './notifications.service';
 import { PlanAssignment, planNotifications } from './notification-planner';
+import { SettingsService } from '../settings/settings.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -28,6 +29,7 @@ export class NotificationSchedulerService {
         private readonly clock: ClockService,
         private readonly notifications: NotificationsService,
         private readonly config: ConfigService,
+        private readonly settings: SettingsService,
     ) { }
 
     @Cron(CronExpression.EVERY_5_MINUTES)
@@ -103,6 +105,7 @@ export class NotificationSchedulerService {
                 assignments,
                 groupTarget: this.config.get<string>('WHATSAPP_GROUP_ID') || null,
                 appUrl: this.config.getOrThrow<string>('FRONTEND_URL'),
+                templates: await this.settings.getTemplates(),
             }),
         );
     }

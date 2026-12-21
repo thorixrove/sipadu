@@ -21,6 +21,7 @@ import { SubmitHadirDto } from './dto/submit-hadir.dto';
 import { SubmitIzinDto } from './dto/submit-izin.dto';
 import { formatWitTime, getWindow, resolveActions } from './utils/attendance-window';
 import { detectImage } from './utils/image-type';
+import { SettingsService } from '../settings/settings.service';
 
 const HISTORY_LIMIT = 10;
 
@@ -54,6 +55,7 @@ export class MyScheduleService {
         private readonly clock: ClockService,
         private readonly storage: StorageService,
         private readonly notifications: NotificationsService,
+        private readonly settings: SettingsService,
         config: ConfigService,
     ) {
         this.office = this.readOffice(config);
@@ -246,16 +248,19 @@ export class MyScheduleService {
                 where: { role: Role.ADMIN, isActive: true },
                 select: { id: true, phone: true },
             });
-            const message = izinAdminMessage({
-                petugas: assignment.user.name,
-                category: assignment.schedule.category.name,
-                date: fromDbDate(assignment.schedule.date),
-                startTime: assignment.schedule.startTime,
-                endTime: assignment.schedule.endTime,
-                reason,
-                replacement,
-                appUrl: this.appUrl,
-            });
+            const message = izinAdminMessage(
+                {
+                    petugas: assignment.user.name,
+                    category: assignment.schedule.category.name,
+                    date: fromDbDate(assignment.schedule.date),
+                    startTime: assignment.schedule.startTime,
+                    endTime: assignment.schedule.endTime,
+                    reason,
+                    replacement,
+                    appUrl: this.appUrl,
+                },
+                await this.settings.getTemplate('IZIN_ADMIN'),
+            );
             await this.notifications.enqueue(
                 admins.map((admin) => ({
                     userId: admin.id,

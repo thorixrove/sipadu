@@ -6,6 +6,7 @@ import { NotificationsController } from './notifications.controller';
 import { NotificationsService } from './notifications.service';
 import { LogWhatsAppProvider } from './whatsapp/log-whatsapp.provider';
 import { WhatsAppProvider } from './whatsapp/whatsapp.provider';
+import { SettingsModule } from '../settings/settings.module';
 
 // Memilih penyedia pengiriman dari WHATSAPP_PROVIDER. Saat ini hanya "log" (mode uji).
 // Penyedia resmi (Cloud API) atau gateway ditambahkan sebagai kelas baru turunan WhatsAppProvider.
@@ -18,6 +19,7 @@ function createProvider(config: ConfigService): WhatsAppProvider {
 }
 
 @Module({
+    imports: [SettingsModule],
     controllers: [NotificationsController],
     providers: [
         ClockService,

@@ -13,6 +13,7 @@ import {
 import { NewNotification } from './notification-planner';
 import { QueryNotificationsDto } from './dto/query-notifications.dto';
 import { WhatsAppProvider } from './whatsapp/whatsapp.provider';
+import { SettingsService } from '../settings/settings.service';
 
 export interface PasswordRecipient {
     userId: string | null;
@@ -41,6 +42,7 @@ export class NotificationsService {
         private readonly provider: WhatsAppProvider,
         private readonly clock: ClockService,
         private readonly config: ConfigService,
+        private readonly settings: SettingsService,
     ) { }
 
     // Menyimpan notifikasi ke antrean. Notifikasi dengan dedupeKey yang sudah ada dilewati.
@@ -102,8 +104,12 @@ export class NotificationsService {
     // sedangkan catatan di log hanya memuat versi dengan password disamarkan.
     async sendInitialPassword(recipient: PasswordRecipient): Promise<PasswordDelivery> {
         const appUrl = this.config.getOrThrow<string>('FRONTEND_URL');
-        const text = initialPasswordMessage({ ...recipient, appUrl });
-        const logText = initialPasswordMessage({ ...recipient, password: PASSWORD_MASK, appUrl });
+        const template = await this.settings.getTemplate('PASSWORD_AWAL');
+        const text = initialPasswordMessage({ ...recipient, appUrl }, template);
+        const logText = initialPasswordMessage(
+            { ...recipient, password: PASSWORD_MASK, appUrl },
+            template,
+        );
         const now = this.clock.now();
 
         const log = await this.prisma.notificationLog.create({

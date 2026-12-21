@@ -1,5 +1,11 @@
 import { AttendanceStatus } from '@prisma/client';
-import { getWindow, isPastDeadline, resolveActions } from './attendance-window';
+import {
+    configureWindow,
+    getWindow,
+    isPastDeadline,
+    resetWindowConfig,
+    resolveActions,
+} from './attendance-window';
 
 // 2026-12-07 jam masuk 08.00 WIT = 2026-12-06T23:00:00Z
 const DATE = '2026-12-07';
@@ -17,6 +23,23 @@ describe('isPastDeadline', () => {
     it('tepat pukul 11.00 sudah lewat, semenit sebelumnya belum', () => {
         expect(isPastDeadline(DATE, '08:00', at('10:59:00'))).toBe(false);
         expect(isPastDeadline(DATE, '08:00', at('11:00:00'))).toBe(true);
+    });
+});
+
+describe('batas konfirmasi sesuai pengaturan admin', () => {
+    afterEach(() => resetWindowConfig());
+
+    it('mengikuti nilai yang disetel', () => {
+        configureWindow({ deadlineAfterStartMinutes: 120 });
+        expect(getWindow(DATE, '08:00').deadlineAt.toISOString()).toBe(at('10:00:00').toISOString());
+        expect(isPastDeadline(DATE, '08:00', at('09:59:00'))).toBe(false);
+        expect(isPastDeadline(DATE, '08:00', at('10:00:00'))).toBe(true);
+    });
+
+    it('kembali ke 11.00 setelah disetel ulang', () => {
+        configureWindow({ deadlineAfterStartMinutes: 120 });
+        resetWindowConfig();
+        expect(getWindow(DATE, '08:00').deadlineAt.toISOString()).toBe(at('11:00:00').toISOString());
     });
 });
 

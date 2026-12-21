@@ -9,6 +9,7 @@ import {
     todayReminder,
     tomorrowReminder,
 } from './message-templates';
+import { configureWindow, resetWindowConfig } from '../attendances/utils/attendance-window';
 
 const duty = {
     name: 'Olivia',
@@ -23,6 +24,17 @@ describe('message-templates', () => {
     it('format tanggal Indonesia', () => {
         expect(formatDateId('2026-12-08')).toBe('Selasa, 8 Desember 2026');
     });
+
+    it('template dari admin dipakai, dan jam konfirmasi mengikuti pengaturan waktu', () => {
+        configureWindow({ deadlineAfterStartMinutes: 120 });
+        try {
+            const text = todayReminder(duty, 'Hai {nama}, konfirmasi sebelum {batas_konfirmasi} WIT. {rekan_jaga}');
+            expect(text).toBe('Hai Olivia, konfirmasi sebelum 10.00 WIT. Rekan jaga: Amelia');
+        } finally {
+            resetWindowConfig();
+        }
+    });
+
 
     it('pesan hari ini memuat nama, jam, rekan jaga, batas konfirmasi, dan tautan', () => {
         const text = todayReminder(duty);
@@ -116,6 +128,7 @@ describe('message-templates', () => {
     it('pesan grup: daftar bernomor, izin diberi tanda, tanpa nomor HP', () => {
         const text = groupSchedule({
             date: '2026-12-08',
+            category: 'TESTEGA',
             startTime: '08:00',
             endTime: '16:00',
             people: [
@@ -123,7 +136,7 @@ describe('message-templates', () => {
                 { name: 'Amelia', izin: true },
             ],
         });
-        expect(text).toContain('*Jadwal Jaga Selasa, 8 Desember 2026*');
+        expect(text).toContain('*Jadwal Jaga TESTEGA - Selasa, 8 Desember 2026*');
         expect(text).toContain('1. Olivia');
         expect(text).toContain('2. Amelia (izin)');
         expect(text).not.toMatch(/\d{9,}/);

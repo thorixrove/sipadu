@@ -12,6 +12,7 @@ import { UsersModule } from './users/users.module';
 import { AttendancesModule } from './attendances/attendances.module';
 import { ReportsModule } from './reports/reports.module';
 import { CategoriesModule } from './categories/categories.module';
+import { SettingsModule } from './settings/settings.module';
 
 
 @Module({
@@ -22,6 +23,7 @@ import { CategoriesModule } from './categories/categories.module';
     AuthModule,
     UsersModule,
     CategoriesModule,
+    SettingsModule,
     SchedulesModule,
     AttendancesModule,
     HealthModule,

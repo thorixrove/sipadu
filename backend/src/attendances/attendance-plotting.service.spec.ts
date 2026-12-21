@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { NotificationType } from '@prisma/client';
 import { AttendancePlottingService, OverdueAssignment } from './attendance-plotting.service';
+import { TEMPLATE_DEFINITIONS, type TemplateKey } from '../notifications/message-template-defaults';
 
 const at = (time: string) => new Date(`2026-12-21T${time}+09:00`);
 const TODAY = '2026-12-21';
@@ -36,9 +37,18 @@ function setup(candidates = [{ id: 'u2', name: 'Amelia', phone: '6281222222222' 
         user: { findMany: jest.fn().mockResolvedValue([{ id: 'admin1', phone: '6281100000000' }]) },
     };
     const notifications = { enqueue: jest.fn().mockResolvedValue(2) };
+    const settings = {
+        getTemplate: jest.fn(async (key: TemplateKey) => TEMPLATE_DEFINITIONS[key].body),
+        getTiming: jest.fn().mockResolvedValue({ confirmDeadlineMinutes: 180, replacementConfirmMinutes: 60 }),
+    };
     const config = { get: () => 'https://sipadu.example.id' };
-    const service = new AttendancePlottingService(prisma as never, notifications as never, config as never);
-    return { service, tx, prisma, notifications };
+    const service = new AttendancePlottingService(
+        prisma as never,
+        notifications as never,
+        settings as never,
+        config as never,
+    );
+    return { service, tx, prisma, notifications, settings };
 }
 
 describe('AttendancePlottingService', () => {
@@ -75,6 +85,23 @@ describe('AttendancePlottingService', () => {
         });
         expect(pengganti.message).toContain('Olivia');
         expect(pengganti.message).toContain('pukul 12.00 WIT');
+    });
+
+    it('waktu konfirmasi pengganti dan template mengikuti pengaturan admin', async () => {
+        const { service, tx, notifications, settings } = setup();
+        settings.getTiming.mockResolvedValue({ confirmDeadlineMinutes: 180, replacementConfirmMinutes: 30 });
+        settings.getTemplate.mockImplementation(async (key: TemplateKey) =>
+            key === 'PENGGANTI' ? 'Ganti {petugas_digantikan}, konfirmasi {batas_konfirmasi}' : TEMPLATE_DEFINITIONS[key].body,
+        );
+
+        await service.handle(overdue, at('11:00:00'), TODAY, () => 0);
+
+        expect(tx.scheduleAssignment.create).toHaveBeenCalledWith(
+            expect.objectContaining({ data: expect.objectContaining({ deadlineAt: at('11:30:00') }) }),
+        );
+        const [items] = notifications.enqueue.mock.calls[0];
+        const pengganti = items.find((i: { type: string }) => i.type === NotificationType.JADWAL_PENGGANTI);
+        expect(pengganti.message).toBe('Ganti Olivia, konfirmasi 11.30');
     });
 
     it('kandidat: petugas aktif sekategori, bukan dirinya, dan belum punya jadwal pada tanggal itu', async () => {

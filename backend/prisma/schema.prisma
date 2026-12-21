@@ -88,7 +88,7 @@ model Schedule {
 // Penugasan petugas pada satu jadwal (2 petugas per hari).
 // "period" berformat YYYY-MM, dipakai untuk aturan maksimal 1 jaga per petugas per bulan.
 model ScheduleAssignment {
-  id          String               @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
+  id            String           @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
   scheduleId    String           @map("schedule_id")
   userId        String           @map("user_id")
   period        String
@@ -114,7 +114,7 @@ model ScheduleAssignment {
 
 // Bukti kehadiran: foto + lokasi + jam masuk.
 model Attendance {
-  id          String               @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
+  id           String             @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
   assignmentId String             @unique @map("assignment_id")
   photoKey     String             @map("photo_key")
   latitude     Float
@@ -126,7 +126,7 @@ model Attendance {
 }
 
 model NotificationLog {
-  id          String               @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
+  id        String             @id @default(dbgenerated("\"left\"(replace((gen_random_uuid())::text, '-'::text, ''::text), 12)"))
   userId    String?            @map("user_id")
   type      NotificationType
   target    String
@@ -146,4 +146,14 @@ model NotificationLog {
 
   @@index([status, createdAt])
   @@map("notification_logs")
+}
+
+// Pengaturan aplikasi yang bisa diubah admin: template pesan ("template.<NAMA>") dan waktu konfirmasi.
+// Baris yang tidak ada berarti memakai nilai bawaan di kode.
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
 }

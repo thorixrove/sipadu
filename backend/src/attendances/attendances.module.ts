@@ -11,9 +11,10 @@ import { MyScheduleController } from './my-schedule.controller';
 import { MyScheduleService } from './my-schedule.service';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { AttendancePlottingService } from './attendance-plotting.service';
+import { SettingsModule } from '../settings/settings.module';
 
 @Module({
-    imports: [ScheduleModule.forRoot(), StorageModule, NotificationsModule],
+    imports: [ScheduleModule.forRoot(), StorageModule, NotificationsModule, SettingsModule],
     controllers: [MyScheduleController, AttendancesController],
     providers: [
         ClockService,
