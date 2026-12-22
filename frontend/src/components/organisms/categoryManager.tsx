@@ -1,12 +1,11 @@
 'use client';
 
-import { Pencil, Trash2 } from 'lucide-react';
+import { Info, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import Alert from '@/components/atoms/alert';
 import Button from '@/components/atoms/button';
 import IconButton from '@/components/atoms/iconButton';
 import FormField from '@/components/molecules/formField';
-import { ruleLabel } from '@/lib/categoryRule';
 import type { Category, CategoryInput } from '@/types/category';
 
 interface CategoryManagerProps {
@@ -78,7 +77,7 @@ function CategoryForm({ idPrefix, initial, submitLabel, busy, onSubmit, onCancel
     }
 
     return (
-        <form onSubmit={handleSubmit} noValidate className="space-y-3">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <FormField
                 id={`${idPrefix}-name`}
                 label="Nama kategori"
@@ -87,17 +86,17 @@ function CategoryForm({ idPrefix, initial, submitLabel, busy, onSubmit, onCancel
                 error={errors.name}
                 disabled={busy}
             />
-            <div className="grid gap-3 sm:grid-cols-3">
-                <FormField
-                    id={`${idPrefix}-size`}
-                    label="Petugas per hari"
-                    type="number"
-                    inputMode="numeric"
-                    value={values.shiftSize}
-                    onChange={(event) => set('shiftSize', event.target.value)}
-                    error={errors.shiftSize}
-                    disabled={busy}
-                />
+            <FormField
+                id={`${idPrefix}-size`}
+                label="Petugas per hari"
+                type="number"
+                inputMode="numeric"
+                value={values.shiftSize}
+                onChange={(event) => set('shiftSize', event.target.value)}
+                error={errors.shiftSize}
+                disabled={busy}
+            />
+            <div className="grid grid-cols-2 gap-3">
                 <FormField
                     id={`${idPrefix}-start`}
                     label="Jam masuk (WIT)"
@@ -141,11 +140,11 @@ export default function CategoryManager({ categories, onSave, onDelete, busy, er
     }
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-5">
             {error && <Alert>{error}</Alert>}
+            <h3 className="text-sm font-semibold text-slate-900">Tambah kategori</h3>
+            <section className="space-y-3 rounded-xl border border-slate-200 p-4" aria-label="Kategori baru">
 
-            <section className="space-y-2 rounded-lg border border-slate-200 p-3" aria-label="Kategori baru">
-                <h3 className="text-sm font-semibold text-slate-800">Tambah kategori</h3>
                 <CategoryForm
                     idPrefix="kategori-baru"
                     initial={EMPTY}
@@ -155,66 +154,72 @@ export default function CategoryManager({ categories, onSave, onDelete, busy, er
                 />
             </section>
 
-            <p className="text-xs text-slate-600">
-                Aturan jadwal berlaku untuk jadwal yang dibuat sesudah diubah; jadwal yang sudah ada tidak
-                berubah. Jam jaga sebaiknya lebih panjang dari batas konfirmasi (Notifikasi, Pengaturan
-                Pesan) agar plotting otomatis berjalan.
-            </p>
+            <section className="space-y-2" aria-label="Daftar kategori">
+                <h3 className="text-sm font-semibold text-slate-900">
+                    Daftar kategori <span className="font-normal text-slate-500">({categories.length})</span>
+                </h3>
+                <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
+                    {categories.length === 0 && (
+                        <li className="px-4 py-4 text-center text-sm text-slate-500">Belum ada kategori.</li>
+                    )}
+                    {categories.map((category) => (
+                        <li key={category.id} className={editingId === category.id ? 'bg-slate-50 p-4' : 'px-4 py-3'}>
+                            {editingId === category.id ? (
+                                <div className="space-y-3">
+                                    <h4 className="text-sm font-semibold text-slate-900">Ubah kategori</h4>
+                                    <CategoryForm
+                                        idPrefix={`kategori-${category.id}`}
+                                        initial={{
+                                            name: category.name,
+                                            shiftSize: String(category.shiftSize),
+                                            startTime: category.startTime,
+                                            endTime: category.endTime,
+                                        }}
+                                        submitLabel="Simpan"
+                                        busy={busy}
+                                        onSubmit={(input) => save(category.id, input)}
+                                        onCancel={() => setEditingId(null)}
+                                    />
+                                </div>
+                            ) : (
+                                <div className="flex items-center justify-between gap-3">
+                                    <p className="min-w-0 break-words text-sm font-medium text-slate-900">{category.name}</p>
+                                    <div className="flex shrink-0 items-center gap-1">
+                                        <IconButton
+                                            label={`Ubah aturan ${category.name}`}
+                                            disabled={busy}
+                                            onClick={() => setEditingId(category.id)}
+                                        >
+                                            <Pencil className="size-4" aria-hidden="true" />
+                                        </IconButton>
+                                        <IconButton
+                                            label={
+                                                category.petugasCount > 0
+                                                    ? `${category.name} masih dipakai, tidak bisa dihapus`
+                                                    : `Hapus kategori ${category.name}`
+                                            }
+                                            tone="danger"
+                                            disabled={category.petugasCount > 0 || busy}
+                                            onClick={() => onDelete(category)}
+                                        >
+                                            <Trash2 className="size-4" aria-hidden="true" />
+                                        </IconButton>
+                                    </div>
+                                </div>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            </section>
 
-            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-                {categories.length === 0 && (
-                    <li className="px-3 py-4 text-center text-sm text-slate-500">Belum ada kategori.</li>
-                )}
-                {categories.map((category) => (
-                    <li key={category.id} className="px-3 py-2">
-                        {editingId === category.id ? (
-                            <CategoryForm
-                                idPrefix={`kategori-${category.id}`}
-                                initial={{
-                                    name: category.name,
-                                    shiftSize: String(category.shiftSize),
-                                    startTime: category.startTime,
-                                    endTime: category.endTime,
-                                }}
-                                submitLabel="Simpan"
-                                busy={busy}
-                                onSubmit={(input) => save(category.id, input)}
-                                onCancel={() => setEditingId(null)}
-                            />
-                        ) : (
-                            <div className="flex items-center justify-between gap-3">
-                                <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium text-slate-900">{category.name}</p>
-                                    <p className="text-xs text-slate-500">
-                                        {category.petugasCount} petugas, {ruleLabel(category)}
-                                    </p>
-                                </div>
-                                <div className="flex shrink-0 items-center gap-1">
-                                    <IconButton
-                                        label={`Ubah aturan ${category.name}`}
-                                        disabled={busy}
-                                        onClick={() => setEditingId(category.id)}
-                                    >
-                                        <Pencil className="size-4" aria-hidden="true" />
-                                    </IconButton>
-                                    <IconButton
-                                        label={
-                                            category.petugasCount > 0
-                                                ? `${category.name} masih dipakai, tidak bisa dihapus`
-                                                : `Hapus kategori ${category.name}`
-                                        }
-                                        tone="danger"
-                                        disabled={category.petugasCount > 0 || busy}
-                                        onClick={() => onDelete(category)}
-                                    >
-                                        <Trash2 className="size-4" aria-hidden="true" />
-                                    </IconButton>
-                                </div>
-                            </div>
-                        )}
-                    </li>
-                ))}
-            </ul>
+            <p className="flex gap-2 rounded-lg bg-sky-50 p-3 text-xs leading-relaxed text-slate-700">
+                <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>
+                    Aturan jadwal berlaku untuk jadwal yang dibuat sesudah diubah; jadwal yang sudah ada tidak
+                    berubah. Jam jaga sebaiknya lebih panjang dari batas konfirmasi (Notifikasi, Pengaturan
+                    Pesan) agar plotting otomatis berjalan.
+                </span>
+            </p>
         </div>
     );
 }
