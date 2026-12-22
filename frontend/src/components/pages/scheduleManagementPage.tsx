@@ -1,6 +1,6 @@
 'use client';
 
-import { RotateCcw, WandSparkles, CalendarPlus } from 'lucide-react';
+import { RotateCcw, WandSparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Alert from '@/components/atoms/alert';
@@ -22,7 +22,7 @@ import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useScheduleActions } from '@/hooks/useScheduleActions';
 import { useSchedules } from '@/hooks/useSchedules';
 import { ruleLabel } from '@/lib/categoryRule';
-import { currentPeriod, formatDateLong, periodLabel, periodOf, shiftPeriod } from '@/lib/date';
+import { currentPeriod, formatDateLong, periodLabel, shiftPeriod } from '@/lib/date';
 import { scheduleService } from '@/lib/scheduleService';
 import type { GenerateResult, GenerateScheduleInput, ScheduleRow } from '@/types/schedule';
 import AttendanceDetailPanel from '@/components/organisms/attendanceDetailPanel';
@@ -34,7 +34,6 @@ const PAGE_SIZE = 10;
 type ModalState =
     | { type: 'none' }
     | { type: 'generate' }
-    | { type: 'add' }
     | { type: 'reset' }
     | { type: 'replace'; row: ScheduleRow }
     | { type: 'delete'; row: ScheduleRow }
@@ -95,14 +94,6 @@ export default function ScheduleManagementPage() {
         }
     }
 
-    async function handleAdd(values: AssignmentValues) {
-        const added = await actions.run(() => scheduleService.add({ ...values, categoryId }));
-        if (added) {
-            changePeriod(periodOf(added.date));
-            setNotice(`Jadwal ${added.user.name} pada ${formatDateLong(added.date)} ditambahkan.`);
-            closeModal();
-        }
-    }
 
     async function handleReplace(row: ScheduleRow, values: AssignmentValues) {
         const updated = await actions.run(() =>
@@ -152,10 +143,6 @@ export default function ScheduleManagementPage() {
                         <Button onClick={() => openModal({ type: 'generate' })}>
                             <WandSparkles className="size-4" aria-hidden="true" />
                             Generate Jadwal
-                        </Button>
-                        <Button variant="secondary" onClick={() => openModal({ type: 'add' })}>
-                            <CalendarPlus className="size-4" aria-hidden="true" />
-                            Tambah Jadwal
                         </Button>
                     </div>
                 </div>
@@ -239,15 +226,6 @@ export default function ScheduleManagementPage() {
                 />
             </Modal>
 
-            <Modal open={modal.type === 'add'} title={`Tambah Jadwal ${categoryName}`} onClose={closeModal}>
-                <AssignmentForm
-                    mode="add"
-                    petugas={petugas.petugas}
-                    loading={actions.busy}
-                    error={actions.error ?? petugas.error}
-                    onSubmit={handleAdd}
-                />
-            </Modal>
 
             <Modal open={modal.type === 'replace'} title="Ganti Petugas" onClose={closeModal}>
                 {modal.type === 'replace' && (
