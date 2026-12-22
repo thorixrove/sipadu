@@ -10,6 +10,7 @@ function recapQuery(params: RecapParams): Record<string, string | number | undef
         month: params.scope === 'monthly' ? params.month : undefined,
         quarter: params.scope === 'quarterly' ? params.quarter : undefined,
         search: params.search,
+        categoryId: params.categoryId,
     };
 }
 
@@ -26,8 +27,8 @@ export function recapFilename(params: RecapParams): string {
 }
 
 export const reportService = {
-    dashboard: (date?: string): Promise<DashboardData> =>
-        apiRequest<DashboardData>(`/reports/dashboard?${toQueryString({ date })}`),
+    dashboard: (date?: string, categoryId?: string): Promise<DashboardData> =>
+        apiRequest<DashboardData>(`/reports/dashboard?${toQueryString({ date, categoryId })}`),
 
     recap: (params: RecapParams, page: number, limit: number): Promise<RecapResult> =>
         apiRequest<RecapResult>(

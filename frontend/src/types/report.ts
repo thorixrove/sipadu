@@ -13,6 +13,7 @@ export interface DashboardItem {
     id: string;
     name: string;
     phone: string;
+    category: string;
     status: AttendanceStatus;
     checkedInAt: string | null;
 }
@@ -32,12 +33,15 @@ export interface RecapParams {
     month: number;
     quarter: number;
     search?: string;
+    // Kosong = semua kategori.
+    categoryId?: string;
 }
 
 export interface RecapRow extends StatusCounts {
     userId: string;
     name: string;
     phone: string;
+    category: string | null;
 }
 
 export interface RecapResult {

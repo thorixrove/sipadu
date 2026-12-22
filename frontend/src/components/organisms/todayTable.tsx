@@ -28,6 +28,9 @@ export default function TodayTable({ items, loading }: TodayTableProps) {
                             Nama Petugas
                         </th>
                         <th scope="col" className={headCell}>
+                            Kategori
+                        </th>
+                        <th scope="col" className={headCell}>
                             Nomor WA
                         </th>
                         <th scope="col" className={headCell}>
@@ -43,7 +46,7 @@ export default function TodayTable({ items, loading }: TodayTableProps) {
                 >
                     {items.length === 0 && (
                         <tr>
-                            <td colSpan={5} className="px-3 py-8 text-center text-sm text-slate-500">
+                            <td colSpan={6} className="px-3 py-8 text-center text-sm text-slate-500">
                                 {loading ? 'Memuat...' : 'Tidak ada petugas yang berjaga pada tanggal ini.'}
                             </td>
                         </tr>
@@ -52,6 +55,7 @@ export default function TodayTable({ items, loading }: TodayTableProps) {
                         <tr key={item.id}>
                             <td className={cell}>{index + 1}</td>
                             <td className={`${cell} font-medium`}>{item.name}</td>
+                            <td className={cell}>{item.category}</td>
                             <td className={cell}>{formatPhone(item.phone)}</td>
                             <td className={cell}>{item.checkedInAt ? formatTimeWit(item.checkedInAt) : '-'}</td>
                             <td className={cell}>

@@ -31,6 +31,9 @@ export default function RecapTable({ rows, offset, loading, onViewDetail }: Reca
                         <th scope="col" className={`${headCell} text-left`}>
                             Nama Petugas
                         </th>
+                        <th scope="col" className={`${headCell} text-left`}>
+                            Kategori
+                        </th>
                         <th scope="col" className={headCell}>
                             Total Jadwal
                         </th>
@@ -56,7 +59,7 @@ export default function RecapTable({ rows, offset, loading, onViewDetail }: Reca
                 >
                     {rows.length === 0 && (
                         <tr>
-                            <td colSpan={8} className="px-3 py-10 text-center text-sm text-slate-500">
+                            <td colSpan={9} className="px-3 py-10 text-center text-sm text-slate-500">
                                 {loading ? 'Memuat rekap...' : 'Tidak ada data pada periode ini.'}
                             </td>
                         </tr>
@@ -65,6 +68,7 @@ export default function RecapTable({ rows, offset, loading, onViewDetail }: Reca
                         <tr key={row.userId} className="hover:bg-slate-50">
                             <td className={cell}>{offset + index + 1}</td>
                             <td className={`${cell} text-left font-medium`}>{row.name}</td>
+                            <td className={`${cell} text-left`}>{row.category ?? '-'}</td>
                             <td className={cell}>{row.total}</td>
                             <td className={cell}>
                                 <Count value={row.hadir} tone="font-semibold text-green-700" />

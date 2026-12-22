@@ -3,18 +3,22 @@ import SearchBar from '@/components/molecules/searchBar';
 import SegmentedControl from '@/components/molecules/segmentedControl';
 import { MONTH_NAMES, QUARTER_OPTIONS } from '@/lib/months';
 import type { RecapScope } from '@/types/report';
+import type { Category } from '@/types/category';
 
 export interface RecapFilterValues {
     scope: RecapScope;
     year: number;
     month: number;
     quarter: number;
+    // Kosong = semua kategori.
+    categoryId: string;
     searchInput: string;
 }
 
 interface RecapFiltersProps {
     values: RecapFilterValues;
     currentYear: number;
+    categories: Category[];
     onChange: (changes: Partial<RecapFilterValues>) => void;
 }
 
@@ -24,7 +28,12 @@ const SCOPE_OPTIONS: { value: RecapScope; label: string }[] = [
     { value: 'yearly', label: 'Tahunan' },
 ];
 
-export default function RecapFilters({ values, currentYear, onChange }: RecapFiltersProps) {
+export default function RecapFilters({
+    values,
+    currentYear,
+    categories,
+    onChange,
+}: RecapFiltersProps) {
     const years = Array.from({ length: 5 }, (_, i) => currentYear - 3 + i);
 
     return (
@@ -75,6 +84,20 @@ export default function RecapFilters({ values, currentYear, onChange }: RecapFil
                 {years.map((year) => (
                     <option key={year} value={year}>
                         {year}
+                    </option>
+                ))}
+            </Select>
+
+            <Select
+                aria-label="Filter kategori"
+                className="w-auto"
+                value={values.categoryId}
+                onChange={(event) => onChange({ categoryId: event.target.value })}
+            >
+                <option value="">Semua kategori</option>
+                {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                        {category.name}
                     </option>
                 ))}
             </Select>

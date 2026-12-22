@@ -20,6 +20,7 @@ import { downloadBlob } from '@/lib/download';
 import { errorMessage } from '@/lib/errorMessage';
 import { recapFilename, reportService } from '@/lib/reportService';
 import type { RecapParams, RecapRow } from '@/types/report';
+import { useCategories } from '@/hooks/useCategories';
 
 const PAGE_SIZE = 10;
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -32,6 +33,7 @@ function initialFilters(): RecapFilterValues {
         year: Number(today.slice(0, 4)),
         month,
         quarter: Math.ceil(month / 3),
+        categoryId: '',
         searchInput: '',
     };
 }
@@ -55,9 +57,17 @@ export default function RecapPage() {
     const [exportError, setExportError] = useState<string | null>(null);
 
     const search = useDebouncedValue(filters.searchInput.trim(), 350);
-    const { scope, year, month, quarter } = filters;
-    const params: RecapParams = { scope, year, month, quarter, search: search || undefined };
+    const { scope, year, month, quarter, categoryId } = filters;
+    const params: RecapParams = {
+        scope,
+        year,
+        month,
+        quarter,
+        search: search || undefined,
+        categoryId: categoryId || undefined,
+    };
     const recap = useRecap(params, page, PAGE_SIZE);
+    const categories = useCategories();
 
     function change(changes: Partial<RecapFilterValues>) {
         setFilters((current) => ({ ...current, ...changes }));
@@ -68,8 +78,14 @@ export default function RecapPage() {
         setExporting(true);
         setExportError(null);
         try {
-            // Ekspor memuat rekap lengkap periode ini (tidak terpengaruh kolom pencarian).
-            const exportParams: RecapParams = { scope, year, month, quarter };
+            // Ekspor memuat rekap lengkap periode ini untuk kategori yang dipilih (tidak terpengaruh kolom pencarian).
+            const exportParams: RecapParams = {
+                scope,
+                year,
+                month,
+                quarter,
+                categoryId: categoryId || undefined,
+            };
             downloadBlob(await reportService.exportRecap(exportParams), recapFilename(exportParams));
         } catch (caught) {
             setExportError(`Gagal mengunduh file Excel. ${errorMessage(caught)}`);
@@ -109,6 +125,7 @@ export default function RecapPage() {
                     <RecapFilters
                         values={filters}
                         currentYear={Number(todayWit().slice(0, 4))}
+                        categories={categories.categories}
                         onChange={change}
                     />
                     <RecapTable

@@ -12,13 +12,18 @@ import { useDashboard } from '@/hooks/useDashboard';
 import { useLogout } from '@/hooks/useLogout';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { formatDateLong, todayWit } from '@/lib/date';
+import Select from '@/components/atoms/select';
+import { useCategories } from '@/hooks/useCategories';
 
 export default function AdminDashboardPage() {
     const { user, error: authError } = useRequireAuth({ role: 'ADMIN' });
     const logout = useLogout();
     // Kosong = hari ini (ditentukan server).
     const [date, setDate] = useState('');
-    const dashboard = useDashboard(date);
+    // Kosong = semua kategori.
+    const [categoryId, setCategoryId] = useState('');
+    const categories = useCategories();
+    const dashboard = useDashboard(date, categoryId);
 
     if (authError) return <Alert>{authError}</Alert>;
     if (!user) return <PageLoader />;
@@ -51,7 +56,20 @@ export default function AdminDashboardPage() {
                             </h2>
                             {shownDate && <p className="text-sm text-slate-600">{formatDateLong(shownDate)}</p>}
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Select
+                                aria-label="Filter kategori"
+                                className="w-auto"
+                                value={categoryId}
+                                onChange={(event) => setCategoryId(event.target.value)}
+                            >
+                                <option value="">Semua kategori</option>
+                                {categories.categories.map((category) => (
+                                    <option key={category.id} value={category.id}>
+                                        {category.name}
+                                    </option>
+                                ))}
+                            </Select>
                             <Input
                                 type="date"
                                 aria-label="Pilih tanggal"
