@@ -1,6 +1,6 @@
 'use client';
 
-import { RotateCcw, WandSparkles } from 'lucide-react';
+import { WandSparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Alert from '@/components/atoms/alert';
@@ -22,7 +22,7 @@ import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useScheduleActions } from '@/hooks/useScheduleActions';
 import { useSchedules } from '@/hooks/useSchedules';
 import { ruleLabel } from '@/lib/categoryRule';
-import { currentPeriod, formatDateLong, periodLabel, shiftPeriod } from '@/lib/date';
+import { currentPeriod, formatDateLong, shiftPeriod } from '@/lib/date';
 import { scheduleService } from '@/lib/scheduleService';
 import type { GenerateResult, GenerateScheduleInput, ScheduleRow } from '@/types/schedule';
 import AttendanceDetailPanel from '@/components/organisms/attendanceDetailPanel';
@@ -34,7 +34,6 @@ const PAGE_SIZE = 10;
 type ModalState =
     | { type: 'none' }
     | { type: 'generate' }
-    | { type: 'reset' }
     | { type: 'replace'; row: ScheduleRow }
     | { type: 'delete'; row: ScheduleRow }
     | { type: 'detail'; row: ScheduleRow };
@@ -115,14 +114,7 @@ export default function ScheduleManagementPage() {
         }
     }
 
-    async function handleReset() {
-        const result = await actions.run(() => scheduleService.reset(period, categoryId));
-        if (result) {
-            setPage(1);
-            setNotice(`Jadwal ${periodLabel(period)} dikosongkan: ${result.message}`);
-            closeModal();
-        }
-    }
+
 
     if (authError) return <Alert>{authError}</Alert>;
     if (!user) return <PageLoader />;
@@ -194,10 +186,6 @@ export default function ScheduleManagementPage() {
                             onPrevious={() => changePeriod(shiftPeriod(period, -1))}
                             onNext={() => changePeriod(shiftPeriod(period, 1))}
                         />
-                        <Button variant="secondary" onClick={() => openModal({ type: 'reset' })}>
-                            <RotateCcw className="size-4" aria-hidden="true" />
-                            Kosongkan Jadwal
-                        </Button>
                     </div>
 
                     <ScheduleTable
@@ -261,16 +249,6 @@ export default function ScheduleManagementPage() {
                 onClose={closeModal}
             />
 
-            <ConfirmDialog
-                open={modal.type === 'reset'}
-                title="Kosongkan Jadwal"
-                message={`Hapus semua jadwal ${categoryName} ${periodLabel(period)} mulai hari ini yang belum dikonfirmasi dan belum ada bukti kehadiran? Jadwal yang sudah berjalan tidak ikut terhapus.`}
-                confirmLabel="Kosongkan"
-                loading={actions.busy}
-                error={actions.error}
-                onConfirm={handleReset}
-                onClose={closeModal}
-            />
         </AdminLayout>
     );
 }
