@@ -22,6 +22,9 @@ import type { GenerateResult, GenerateScheduleInput } from '@/types/schedule';
 interface GenerateScheduleFormProps {
     defaultPeriod: string;
     activePetugasCount: number;
+    // Aturan kategori: jumlah petugas per hari dan ringkasannya (contoh "2 petugas per hari, pukul 08.00-16.00 WIT").
+    shiftSize: number;
+    ruleLabel: string;
     onSubmit: (values: GenerateScheduleInput) => void | Promise<void>;
     loading: boolean;
     error: string | null;
@@ -55,6 +58,8 @@ function Summary({ result, onClose }: { result: GenerateResult; onClose: () => v
 function Fields({
     defaultPeriod,
     activePetugasCount,
+    shiftSize,
+    ruleLabel,
     onSubmit,
     loading,
     error,
@@ -66,7 +71,7 @@ function Fields({
     const today = todayWit();
     const dates = /^\d{4}-\d{2}$/.test(period) ? datesInPeriod(period) : [];
     const workDays = dates.length > 0 ? listWorkDates(period, excluded, includeWeekends).length : 0;
-    const needed = workDays * 2;
+    const needed = workDays * shiftSize;
     const shortage = Math.max(0, needed - activePetugasCount);
 
     function changePeriod(value: string) {
@@ -158,8 +163,8 @@ function Fields({
             </label>
 
             <p className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">
-                Perkiraan: {workDays} hari jaga, butuh {needed} petugas, tersedia {activePetugasCount}{' '}
-                petugas aktif.
+                Aturan kategori: {ruleLabel}. Perkiraan: {workDays} hari jaga, butuh {needed} petugas,
+                tersedia {activePetugasCount} petugas aktif.
                 {shortage > 0 && (
                     <span className="font-medium text-danger">
                         {' '}

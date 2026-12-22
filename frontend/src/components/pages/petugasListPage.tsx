@@ -25,7 +25,7 @@ import { useScheduleActions } from '@/hooks/useScheduleActions';
 import { categoryService } from '@/lib/categoryService';
 import { downloadBlob } from '@/lib/download';
 import { userService } from '@/lib/userService';
-import type { Category } from '@/types/category';
+import type { Category, CategoryInput } from '@/types/category';
 import type { ImportResult, PetugasCredentials } from '@/types/petugas';
 import type { PublicUser } from '@/types/user';
 
@@ -141,8 +141,12 @@ export default function PetugasListPage() {
         if (blob) downloadBlob(blob, filename);
     }
 
-    async function handleAddCategory(name: string): Promise<boolean> {
-        return (await actions.run(() => categoryService.create(name))) !== null;
+    // id kosong = kategori baru; selain itu mengubah nama dan aturan jadwal kategori tersebut.
+    async function handleSaveCategory(id: string | null, input: CategoryInput): Promise<boolean> {
+        const saved = await actions.run(() =>
+            id ? categoryService.update(id, input) : categoryService.create(input),
+        );
+        return saved !== null;
     }
 
     async function handleDeleteCategory(category: Category) {
@@ -278,7 +282,7 @@ export default function PetugasListPage() {
             <Modal open={modal.type === 'categories'} title="Kelola Kategori" onClose={closeModal}>
                 <CategoryManager
                     categories={categories.categories}
-                    onAdd={handleAddCategory}
+                    onSave={handleSaveCategory}
                     onDelete={handleDeleteCategory}
                     busy={actions.busy}
                     error={actions.error}

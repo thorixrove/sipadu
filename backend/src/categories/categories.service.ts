@@ -1,4 +1,10 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+    BadRequestException,
+    ConflictException,
+    Injectable,
+    NotFoundException,
+} from '@nestjs/common';
+import { Category } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CategoryDto } from './dto/category.dto';
 
@@ -6,6 +12,22 @@ export interface CategoryItem {
     id: string;
     name: string;
     petugasCount: number;
+    // Aturan jadwal kategori ini. Berlaku untuk jadwal yang dibuat sesudah diubah;
+    // jadwal yang sudah ada tidak berubah.
+    shiftSize: number;
+    startTime: string;
+    endTime: string;
+}
+
+function toItem(row: Category, petugasCount: number): CategoryItem {
+    return {
+        id: row.id,
+        name: row.name,
+        petugasCount,
+        shiftSize: row.shiftSize,
+        startTime: row.startTime,
+        endTime: row.endTime,
+    };
 }
 
 @Injectable()
@@ -17,20 +39,25 @@ export class CategoriesService {
             orderBy: { name: 'asc' },
             include: { _count: { select: { users: true } } },
         });
-        return rows.map((row) => ({ id: row.id, name: row.name, petugasCount: row._count.users }));
+        return rows.map((row) => toItem(row, row._count.users));
     }
 
     async create(dto: CategoryDto): Promise<CategoryItem> {
         await this.assertNameFree(dto.name);
-        const created = await this.prisma.category.create({ data: { name: dto.name } });
-        return { id: created.id, name: created.name, petugasCount: 0 };
+        this.assertHours(dto.startTime ?? '08:00', dto.endTime ?? '16:00');
+        const created = await this.prisma.category.create({ data: this.rulesOf(dto) });
+        return toItem(created, 0);
     }
 
     async update(id: string, dto: CategoryDto): Promise<CategoryItem> {
         const current = await this.findOrThrow(id);
         await this.assertNameFree(dto.name, id);
-        const updated = await this.prisma.category.update({ where: { id }, data: { name: dto.name } });
-        return { id: updated.id, name: updated.name, petugasCount: current._count.users };
+        this.assertHours(dto.startTime ?? current.startTime, dto.endTime ?? current.endTime);
+        const updated = await this.prisma.category.update({
+            where: { id },
+            data: this.rulesOf(dto),
+        });
+        return toItem(updated, current._count.users);
     }
 
     async remove(id: string): Promise<{ message: string }> {
@@ -45,6 +72,23 @@ export class CategoriesService {
         }
         await this.prisma.category.delete({ where: { id } });
         return { message: 'Kategori berhasil dihapus.' };
+    }
+
+    // Hanya kolom yang diisi yang ikut disimpan (yang kosong memakai bawaan atau tetap seperti semula).
+    private rulesOf(dto: CategoryDto) {
+        return {
+            name: dto.name,
+            ...(dto.shiftSize !== undefined ? { shiftSize: dto.shiftSize } : {}),
+            ...(dto.startTime !== undefined ? { startTime: dto.startTime } : {}),
+            ...(dto.endTime !== undefined ? { endTime: dto.endTime } : {}),
+        };
+    }
+
+    // Jam berformat HH:mm sehingga perbandingan teks sama dengan perbandingan waktu.
+    private assertHours(startTime: string, endTime: string): void {
+        if (endTime <= startTime) {
+            throw new BadRequestException('Jam selesai harus setelah jam masuk.');
+        }
     }
 
     private async findOrThrow(id: string) {

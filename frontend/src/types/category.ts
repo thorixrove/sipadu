@@ -6,4 +6,16 @@ export interface CategoryRef {
 
 export interface Category extends CategoryRef {
     petugasCount: number;
+    // Aturan jadwal kategori ini (berlaku untuk jadwal yang dibuat sesudah diubah).
+    shiftSize: number;
+    startTime: string;
+    endTime: string;
+}
+
+// Isian untuk menambah atau mengubah kategori.
+export interface CategoryInput {
+    name: string;
+    shiftSize: number;
+    startTime: string;
+    endTime: string;
 }

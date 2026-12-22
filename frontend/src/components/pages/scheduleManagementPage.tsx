@@ -21,6 +21,7 @@ import { useLogout } from '@/hooks/useLogout';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useScheduleActions } from '@/hooks/useScheduleActions';
 import { useSchedules } from '@/hooks/useSchedules';
+import { ruleLabel } from '@/lib/categoryRule';
 import { currentPeriod, formatDateLong, periodLabel, periodOf, shiftPeriod } from '@/lib/date';
 import { scheduleService } from '@/lib/scheduleService';
 import type { GenerateResult, GenerateScheduleInput, ScheduleRow } from '@/types/schedule';
@@ -53,7 +54,8 @@ export default function ScheduleManagementPage() {
     // Kategori yang sedang dikelola; bila belum dipilih, memakai kategori pertama.
     const categories = useCategories();
     const categoryId = chosenCategory || categories.categories[0]?.id || '';
-    const categoryName = categories.categories.find((item) => item.id === categoryId)?.name ?? '';
+    const activeCategory = categories.categories.find((item) => item.id === categoryId);
+    const categoryName = activeCategory?.name ?? '';
 
     const schedules = useSchedules({ period, categoryId, search, page, limit: PAGE_SIZE });
     const petugas = useActivePetugas(categoryId);
@@ -227,6 +229,8 @@ export default function ScheduleManagementPage() {
                 <GenerateScheduleForm
                     defaultPeriod={period < currentPeriod() ? currentPeriod() : period}
                     activePetugasCount={petugas.petugas.length}
+                    shiftSize={activeCategory?.shiftSize ?? 2}
+                    ruleLabel={activeCategory ? ruleLabel(activeCategory) : ''}
                     onSubmit={handleGenerate}
                     loading={actions.busy}
                     error={actions.error}

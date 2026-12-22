@@ -11,7 +11,6 @@ import {
 } from '../common/utils/date.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { GenerateScheduleDto } from './dto/generate-schedule.dto';
-import { SHIFT_SIZE } from './schedules.constants';
 import { PlanDay, buildSchedulePlan } from './utils/schedule-planner';
 
 export interface GenerateResult {
@@ -38,9 +37,10 @@ export class ScheduleGeneratorService {
     if (period < currentPeriod()) {
       throw new BadRequestException('Tidak bisa membuat jadwal untuk bulan yang sudah lewat.');
     }
+    // Aturan jadwal (jumlah petugas per hari dan jam) mengikuti kategori.
     const category = await this.prisma.category.findUnique({
       where: { id: categoryId },
-      select: { id: true },
+      select: { shiftSize: true, startTime: true, endTime: true },
     });
     if (!category) {
       throw new NotFoundException('Kategori tidak ditemukan.');
@@ -72,7 +72,7 @@ export class ScheduleGeneratorService {
     const slots = workDates
       .map((date) => ({
         date,
-        needed: SHIFT_SIZE - (existingByDate.get(date)?.assignmentCount ?? 0),
+        needed: category.shiftSize - (existingByDate.get(date)?.assignmentCount ?? 0),
       }))
       .filter((slot) => slot.needed > 0);
     if (slots.length === 0) {
@@ -97,7 +97,7 @@ export class ScheduleGeneratorService {
         dutyCount: history.get(user.id)?.count ?? 0,
       })),
     });
-    await this.persist(plan.days, existingByDate, period, categoryId);
+    await this.persist(plan.days, existingByDate, period, categoryId, category);
 
     const totalNeeded = slots.reduce((sum, slot) => sum + slot.needed, 0);
     const shortage = Math.max(0, totalNeeded - petugas.length);
@@ -159,6 +159,7 @@ export class ScheduleGeneratorService {
     existingByDate: Map<string, ExistingSchedule>,
     period: string,
     categoryId: string,
+    hours: { startTime: string; endTime: string },
   ): Promise<void> {
     if (days.length === 0) return;
 
@@ -173,6 +174,8 @@ export class ScheduleGeneratorService {
         data: {
           date: toDbDate(day.date),
           categoryId,
+          startTime: hours.startTime,
+          endTime: hours.endTime,
           assignments: { create: day.userIds.map((userId) => ({ userId, period })) },
         },
         select: { id: true },

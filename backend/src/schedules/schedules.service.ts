@@ -19,7 +19,6 @@ import { AddAssignmentDto } from './dto/add-assignment.dto';
 import { QuerySchedulesDto } from './dto/query-schedules.dto';
 import { ReplaceAssignmentDto } from './dto/replace-assignment.dto';
 import { ResetScheduleDto } from './dto/reset-schedule.dto';
-import { SHIFT_SIZE } from './schedules.constants';
 import { AssignmentRecord, assignmentSelect } from './schedules.select';
 
 export interface ScheduleRow {
@@ -90,14 +89,21 @@ export class SchedulesService {
         await this.requireActivePetugas(dto.userId, dto.categoryId);
         await this.assertNoSameDay(dto.userId, dto.date);
 
+        // Aturan jadwal (jumlah petugas per hari dan jam) mengikuti kategori.
+        const category = await this.prisma.category.findUnique({
+            where: { id: dto.categoryId },
+            select: { shiftSize: true, startTime: true, endTime: true },
+        });
+        if (!category) throw new NotFoundException('Kategori tidak ditemukan.');
+
         const scheduleKey = { date: toDbDate(dto.date), categoryId: dto.categoryId };
         const schedule = await this.prisma.schedule.findUnique({
             where: { date_categoryId: scheduleKey },
             select: { assignments: { select: { userId: true } } },
         });
         const assigned = schedule?.assignments ?? [];
-        if (assigned.length >= SHIFT_SIZE) {
-            throw new ConflictException(`Tanggal tersebut sudah terisi ${SHIFT_SIZE} petugas.`);
+        if (assigned.length >= category.shiftSize) {
+            throw new ConflictException(`Tanggal tersebut sudah terisi ${category.shiftSize} petugas.`);
         }
         if (assigned.some((assignment) => assignment.userId === dto.userId)) {
             throw new ConflictException('Petugas sudah terdaftar pada tanggal tersebut.');
@@ -113,7 +119,11 @@ export class SchedulesService {
                 schedule: {
                     connectOrCreate: {
                         where: { date_categoryId: scheduleKey },
-                        create: scheduleKey,
+                        create: {
+                            ...scheduleKey,
+                            startTime: category.startTime,
+                            endTime: category.endTime,
+                        },
                     },
                 },
             },
