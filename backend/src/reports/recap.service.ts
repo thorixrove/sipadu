@@ -11,6 +11,7 @@ export interface RecapRow extends StatusCounts {
     userId: string;
     name: string;
     phone: string;
+    category: string | null;
 }
 
 @Injectable()
@@ -31,7 +32,7 @@ export class RecapService {
 
     async recap(query: RecapQueryDto) {
         const range = this.rangeFor(query);
-        const { rows, total } = await this.loadRows(range, query.search, {
+        const { rows, total } = await this.loadRows(range, query, {
             skip: (query.page - 1) * query.limit,
             take: query.limit,
         });
@@ -53,9 +54,10 @@ export class RecapService {
     // Petugas yang tampil: yang aktif, ditambah yang sudah nonaktif tetapi punya jadwal pada rentang itu.
     async loadRows(
         range: ReportRange,
-        search?: string,
+        filter: { search?: string; categoryId?: string },
         paging?: { skip: number; take: number },
     ): Promise<{ rows: RecapRow[]; total: number }> {
+        const { search, categoryId } = filter;
         const inRange = { period: { gte: range.from, lte: range.to } };
         const conditions: Prisma.UserWhereInput[] = [
             { OR: [{ isActive: true }, { assignments: { some: inRange } }] },
@@ -69,12 +71,13 @@ export class RecapService {
                 ],
             });
         }
+        if (categoryId) conditions.push({ categoryId });
         const where: Prisma.UserWhereInput = { role: Role.PETUGAS, AND: conditions };
 
         const [users, total] = await this.prisma.$transaction([
             this.prisma.user.findMany({
                 where,
-                select: { id: true, name: true, phone: true },
+                select: { id: true, name: true, phone: true, category: { select: { name: true } } },
                 orderBy: { name: 'asc' },
                 ...(paging ?? {}),
             }),
@@ -100,6 +103,7 @@ export class RecapService {
                 userId: user.id,
                 name: user.name,
                 phone: user.phone,
+                category: user.category?.name ?? null,
                 ...(counts.get(user.id) ?? emptyCounts()),
             })),
         };

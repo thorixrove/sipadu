@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { ID_INVALID_MESSAGE, ID_PATTERN } from '../../common/utils/id.util';
 import { emptyToUndefined } from '../../common/utils/transform.util';
 import { RecapScope } from '../utils/report-range';
 
@@ -37,6 +38,12 @@ export class RecapQueryDto {
     @IsString()
     @MaxLength(100)
     search?: string;
+
+    // Bila kosong: semua kategori.
+    @Transform(emptyToUndefined)
+    @IsOptional()
+    @Matches(ID_PATTERN, { message: ID_INVALID_MESSAGE })
+    categoryId?: string;
 
     @IsOptional()
     @Type(() => Number)

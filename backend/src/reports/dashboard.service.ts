@@ -31,26 +31,29 @@ export class DashboardService {
         private readonly clock: ClockService,
     ) { }
 
-    async getDashboard(date?: string) {
+    async getDashboard(date?: string, categoryId?: string) {
         const today = this.clock.todayWit();
         const day = date ?? today;
         if (!isValidDateString(day)) throw new BadRequestException('Tanggal tidak valid.');
         const period = periodOf(today);
+        // Bila kategori dipilih, semua angka dan daftar hanya untuk kategori itu.
+        const inCategory = categoryId ? { categoryId } : {};
 
         const [activePetugas, groups, rows] = await Promise.all([
-            this.prisma.user.count({ where: { role: Role.PETUGAS, isActive: true } }),
+            this.prisma.user.count({ where: { role: Role.PETUGAS, isActive: true, ...inCategory } }),
             this.prisma.scheduleAssignment.groupBy({
                 by: ['status'],
-                where: { period },
+                where: { period, ...(categoryId ? { schedule: { categoryId } } : {}) },
                 _count: { _all: true },
             }),
             this.prisma.scheduleAssignment.findMany({
-                where: { schedule: { date: toDbDate(day) } },
+                where: { schedule: { date: toDbDate(day), ...inCategory } },
                 orderBy: { user: { name: 'asc' } },
                 select: {
                     id: true,
                     status: true,
                     user: { select: { name: true, phone: true } },
+                    schedule: { select: { category: { select: { name: true } } } },
                     attendance: { select: { checkedInAt: true } },
                 },
             }),
@@ -67,6 +70,7 @@ export class DashboardService {
                 id: row.id,
                 name: row.user.name,
                 phone: row.user.phone,
+                category: row.schedule.category.name,
                 status: row.status,
                 checkedInAt: row.attendance?.checkedInAt ?? null,
             })),

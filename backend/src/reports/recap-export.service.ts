@@ -12,7 +12,7 @@ const STATUS_LABEL: Record<AttendanceStatus, string> = {
     HADIR: 'Hadir',
     IZIN: 'Izin',
     TIDAK_HADIR: 'Tidak Hadir',
-    MENUNGGU: 'Menunggu',
+    MENUNGGU: 'Belum Konfirmasi',
 };
 
 const HEADER_FILL: ExcelJS.Fill = {
@@ -36,7 +36,13 @@ export class RecapExportService {
 
     async build(query: ExportQueryDto): Promise<{ buffer: Buffer; filename: string }> {
         const range = this.recap.rangeFor(query);
-        const { rows } = await this.recap.loadRows(range, query.search);
+        const { rows } = await this.recap.loadRows(range, query);
+        const category = query.categoryId
+            ? await this.prisma.category.findUnique({
+                where: { id: query.categoryId },
+                select: { name: true },
+            })
+            : null;
 
         const workbook = new ExcelJS.Workbook();
         workbook.creator = 'SIPADU';
@@ -44,14 +50,15 @@ export class RecapExportService {
 
         // Lembar 1: rekap per petugas.
         const summary = workbook.addWorksheet('Rekap', { views: [{ state: 'frozen', ySplit: 3 }] });
-        summary.addRow([`Rekap Jadwal Petugas - ${range.label}`]);
-        summary.mergeCells('A1:H1');
+        summary.addRow([`Rekap Jadwal Petugas - ${range.label}${category ? ` - ${category.name}` : ''}`]);
+        summary.mergeCells('A1:I1');
         summary.getRow(1).font = { bold: true, size: 14 };
         summary.addRow([]);
         styleHeader(
             summary.addRow([
                 'No',
                 'Nama Petugas',
+                'Kategori',
                 'Nomor WA',
                 'Total Jadwal',
                 'Hadir',
@@ -64,6 +71,7 @@ export class RecapExportService {
             summary.addRow([
                 index + 1,
                 row.name,
+                row.category ?? '-',
                 toUsername(row.phone),
                 row.total,
                 row.hadir,
@@ -76,13 +84,14 @@ export class RecapExportService {
             { width: 6 },
             { width: 32 },
             { width: 18 },
+            { width: 18 },
             { width: 14 },
             { width: 10 },
             { width: 10 },
             { width: 14 },
             { width: 12 },
         ];
-        summary.autoFilter = 'A3:H3';
+        summary.autoFilter = 'A3:I3';
 
         // Lembar 2: rincian per tanggal, untuk pemeriksaan.
         const details = await this.prisma.scheduleAssignment.findMany({
@@ -95,7 +104,7 @@ export class RecapExportService {
                 status: true,
                 izinReason: true,
                 schedule: { select: { date: true } },
-                user: { select: { name: true, phone: true } },
+                user: { select: { name: true, phone: true, category: { select: { name: true } } } },
                 attendance: { select: { checkedInAt: true } },
             },
         });
@@ -105,6 +114,7 @@ export class RecapExportService {
             sheet.addRow([
                 'Tanggal',
                 'Nama Petugas',
+                'Kategori',
                 'Nomor WA',
                 'Status',
                 'Jam Masuk (WIT)',
@@ -115,6 +125,7 @@ export class RecapExportService {
             sheet.addRow([
                 fromDbDate(item.schedule.date),
                 item.user.name,
+                item.user.category?.name ?? '-',
                 toUsername(item.user.phone),
                 STATUS_LABEL[item.status],
                 item.attendance ? formatWitTime(item.attendance.checkedInAt) : '',
@@ -125,11 +136,12 @@ export class RecapExportService {
             { width: 14 },
             { width: 32 },
             { width: 18 },
+            { width: 18 },
             { width: 14 },
             { width: 16 },
             { width: 44 },
         ];
-        sheet.autoFilter = 'A1:F1';
+        sheet.autoFilter = 'A1:G1';
 
         return {
             buffer: Buffer.from(await workbook.xlsx.writeBuffer()),

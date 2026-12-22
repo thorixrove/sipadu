@@ -25,7 +25,7 @@ export class ReportsController {
 
     @Get('dashboard')
     getDashboard(@Query() query: DashboardQueryDto) {
-        return this.dashboard.getDashboard(query.date);
+        return this.dashboard.getDashboard(query.date, query.categoryId);
     }
 
     @Get('recap')
