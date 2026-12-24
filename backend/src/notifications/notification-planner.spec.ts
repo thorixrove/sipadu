@@ -101,6 +101,11 @@ describe('planNotifications', () => {
         expect(plan('09:00', [pengganti])).toEqual([]);
     });
 
+    it('hasil tukar jadwal untuk tanggal mendatang (tanpa batas khusus) tetap diberi pengingat biasa', () => {
+        const hasilTukar = assignment({ id: '7', name: 'Sari', autoPlotted: true, deadlineAt: null });
+        expect(plan('09:00', [hasilTukar]).length).toBeGreaterThan(0);
+    });
+
     it('dua kategori pada hari yang sama: pesan grup terpisah dan rekan jaga hanya dari kategori sama', () => {
         const rina = assignment({ id: '4', name: 'Rina', scheduleId: 'jadwal-2', category: 'PST' });
         const doni = assignment({ id: '5', name: 'Doni', scheduleId: 'jadwal-2', category: 'PST' });

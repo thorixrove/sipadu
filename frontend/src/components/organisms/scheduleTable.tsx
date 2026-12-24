@@ -72,7 +72,7 @@ export default function ScheduleTable({
                                 {row.user.name}
                                 {row.autoPlotted && (
                                     <span className="ml-2 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">
-                                        Pengganti otomatis
+                                        Diatur otomatis
                                     </span>
                                 )}
                             </td>

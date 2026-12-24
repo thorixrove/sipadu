@@ -114,7 +114,14 @@ export function replacementAssignedMessage(
     });
 }
 
-export type PlottingResult = 'DITUNJUK' | 'TIDAK_ADA_KANDIDAT' | 'PENGGANTI_TIDAK_KONFIRMASI';
+export type PlottingResult =
+    | 'DITUNJUK'
+    | 'DITUKAR'
+    | 'TIDAK_ADA_KANDIDAT'
+    | 'PENGGANTI_TIDAK_KONFIRMASI';
+
+// Penyebab petugas ditukar: mengajukan izin, atau tidak mengonfirmasi sampai batas waktu.
+export type SwapReason = 'IZIN' | 'TIDAK_KONFIRMASI';
 
 export interface PlottingAdminMessageInput {
     result: PlottingResult;
@@ -123,6 +130,9 @@ export interface PlottingAdminMessageInput {
     category: string;
     date: string;
     replacement: string | null;
+    // Hasil tukar jadwal: penyebab dan tanggal jadwal baru petugas yang absen.
+    reason?: SwapReason;
+    movedDate?: string;
     appUrl: string;
 }
 
@@ -139,6 +149,11 @@ function plottingOutcome(input: PlottingAdminMessageInput): { judul: string; has
             return {
                 judul: '*Plotting Otomatis*',
                 hasil: `Tidak mengonfirmasi jadwal. Tidak ada petugas pengganti yang tersedia di kategori ini. ${manual}`,
+            };
+        case 'DITUKAR':
+            return {
+                judul: '*Plotting Otomatis*',
+                hasil: `${input.reason === 'IZIN' ? 'Mengajukan izin' : 'Tidak mengonfirmasi jadwal'}. Sistem menukar posisi jaga: ${input.replacement} menggantikan pada tanggal ini, dan ${input.petugas} dipindah ke ${formatDateId(input.movedDate ?? '')}. Tidak perlu tindakan, kecuali Anda ingin mengubahnya di ${input.appUrl}`,
             };
         default:
             return {
@@ -158,6 +173,71 @@ export function plottingAdminMessage(
         petugas: input.petugas,
         kategori: input.category,
         tanggal: formatDateId(input.date),
+        tautan: input.appUrl,
+    });
+}
+
+export interface SwapReplacementMessageInput {
+    name: string;
+    // Petugas yang izin atau tidak hadir dan digantikan.
+    original: string;
+    category: string;
+    // Tanggal dan jam jaga yang digantikan.
+    date: string;
+    startTime: string;
+    endTime: string;
+    // Tanggal jaga semula milik pengganti, kini dipindahkan ke petugas yang digantikan.
+    movedDate: string;
+    deadlineAt: Date;
+    appUrl: string;
+}
+
+// Pesan ke petugas yang belum berjaga dan ditukar otomatis menjadi pengganti.
+export function swapReplacementMessage(
+    input: SwapReplacementMessageInput,
+    template = defaultBody('TUKAR_PENGGANTI'),
+): string {
+    return renderTemplate(template, {
+        nama: input.name,
+        petugas_digantikan: input.original,
+        kategori: input.category,
+        tanggal: formatDateId(input.date),
+        jam_mulai: clock(input.startTime),
+        jam_selesai: clock(input.endTime),
+        tanggal_semula: formatDateId(input.movedDate),
+        batas_konfirmasi: formatWitTime(input.deadlineAt),
+        tautan: input.appUrl,
+    });
+}
+
+export interface SwapAbsenteeMessageInput {
+    name: string;
+    reason: SwapReason;
+    category: string;
+    // Tanggal jaga semula (yang kini digantikan).
+    date: string;
+    replacement: string;
+    // Jadwal baru petugas ini.
+    movedDate: string;
+    movedStartTime: string;
+    movedEndTime: string;
+    appUrl: string;
+}
+
+// Pesan ke petugas yang izin atau tidak hadir: posisinya ditukar dan ini jadwal barunya.
+export function swapAbsenteeMessage(
+    input: SwapAbsenteeMessageInput,
+    template = defaultBody('TUKAR_PETUGAS'),
+): string {
+    return renderTemplate(template, {
+        nama: input.name,
+        sebab: input.reason === 'IZIN' ? 'Anda mengajukan izin' : 'Anda tidak mengonfirmasi kehadiran',
+        kategori: input.category,
+        tanggal_semula: formatDateId(input.date),
+        pengganti: input.replacement,
+        tanggal: formatDateId(input.movedDate),
+        jam_mulai: clock(input.movedStartTime),
+        jam_selesai: clock(input.movedEndTime),
         tautan: input.appUrl,
     });
 }

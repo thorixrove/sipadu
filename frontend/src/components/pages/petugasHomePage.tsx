@@ -17,6 +17,8 @@ import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useScheduleActions } from '@/hooks/useScheduleActions';
 import { myScheduleService } from '@/lib/myScheduleService';
 import type { Coordinates, ReplacementOption } from '@/types/mySchedule';
+import { formatDateLong } from '@/lib/date';
+
 
 type ModalType = 'none' | 'hadir' | 'izin';
 
@@ -64,7 +66,11 @@ export default function PetugasHomePage() {
         if (!current) return;
         const done = await actions.run(() => myScheduleService.submitIzin(current.id, reason, replacementId));
         if (done) {
-            setNotice('Izin Anda berhasil dikirim.');
+            setNotice(
+                done.swap
+                    ? `Izin Anda berhasil dikirim. Posisi jaga Anda ditukar otomatis: ${done.swap.with} menggantikan Anda, dan Anda dijadwalkan jaga pada ${formatDateLong(done.swap.movedTo)}.`
+                    : 'Izin Anda berhasil dikirim. Admin akan menyesuaikan jadwal.',
+            );
             closeModal();
         }
     }

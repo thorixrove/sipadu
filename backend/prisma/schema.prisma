@@ -28,6 +28,7 @@ enum NotificationType {
   IZIN_ADMIN
   JADWAL_PENGGANTI
   PLOTTING_ADMIN
+  JADWAL_TUKAR
 }
 
 enum NotificationStatus {

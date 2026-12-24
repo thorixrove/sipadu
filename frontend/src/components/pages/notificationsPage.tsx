@@ -128,6 +128,7 @@ export default function NotificationsPage() {
                                 <option value="IZIN_ADMIN">Pengajuan izin (admin)</option>
                                 <option value="JADWAL_PENGGANTI">Penunjukan pengganti</option>
                                 <option value="PLOTTING_ADMIN">Plotting otomatis (admin)</option>
+                                <option value="JADWAL_TUKAR">Tukar jadwal (petugas)</option>
                             </Select>
                         </div>
                     </div>

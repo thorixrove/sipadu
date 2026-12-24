@@ -7,6 +7,7 @@ import { TEMPLATE_DEFINITIONS, type TemplateKey } from '../notifications/message
 const pending = {
     status: 'MENUNGGU',
     scheduleId: 's1',
+    period: '2026-12',
     user: { name: 'Olivia' },
     schedule: {
         date: new Date('2026-12-21T00:00:00.000Z'),
@@ -19,6 +20,7 @@ const pending = {
 
 function setup() {
     const prisma = {
+        $transaction: jest.fn((callback: (client: object) => unknown) => callback({})),
         scheduleAssignment: {
             findFirst: jest.fn().mockResolvedValue(pending),
             update: jest.fn().mockResolvedValue({}),
@@ -31,6 +33,12 @@ function setup() {
     const notifications = { enqueue: jest.fn().mockResolvedValue(1) };
     const settings = {
         getTemplate: jest.fn(async (key: TemplateKey) => TEMPLATE_DEFINITIONS[key].body),
+        getTiming: jest.fn().mockResolvedValue({ confirmDeadlineMinutes: 180, replacementConfirmMinutes: 60 }),
+    };
+    // Bawaan: tidak ada petugas yang bisa ditukar, sehingga admin diminta menyesuaikan manual.
+    const swapper = {
+        swapInTransaction: jest.fn().mockResolvedValue({ swapped: false }),
+        notifySwap: jest.fn().mockResolvedValue(undefined),
     };
     const clock = {
         now: () => new Date('2026-12-20T00:00:00.000Z'),
@@ -45,9 +53,10 @@ function setup() {
         {} as never,
         notifications as never,
         settings as never,
+        swapper as never,
         config as never,
     );
-    return { service, prisma, notifications, settings };
+    return { service, prisma, notifications, settings, swapper };
 }
 
 describe('MyScheduleService - izin', () => {
@@ -71,6 +80,58 @@ describe('MyScheduleService - izin', () => {
         });
         expect(items[0].message).toContain('Olivia (PST)');
         expect(items[0].message).toContain('Usulan pengganti: belum ada');
+    });
+
+    it('izin langsung menukar posisi dengan petugas yang belum berjaga; admin diberi tahu lewat layanan tukar', async () => {
+        const { service, notifications, swapper } = setup();
+        const swap = {
+            swapped: true,
+            absentee: { id: 'u1', name: 'Olivia', phone: '1' },
+            replacement: { id: 'y1', name: 'Amelia', phone: '2' },
+            newAssignmentId: 'baru-y',
+            movedAssignmentId: 'baru-x',
+            moved: { date: '2026-12-28', startTime: '08:00', endTime: '16:00' },
+            deadlineAt: null,
+        };
+        swapper.swapInTransaction.mockResolvedValue(swap);
+
+        const result = await service.submitIzin('u1', 'a1', { reason: 'Anak sakit' });
+
+        expect(swapper.swapInTransaction).toHaveBeenCalledWith(
+            {},
+            expect.objectContaining({ id: 'a1', userId: 'u1', period: '2026-12', replacementId: null }),
+            expect.objectContaining({ today: '2026-12-20', replacementConfirmMinutes: 60 }),
+        );
+        expect(swapper.notifySwap).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), swap, 'IZIN');
+        // Pesan "sesuaikan manual" tidak dikirim karena sudah ditukar.
+        expect(notifications.enqueue).not.toHaveBeenCalled();
+        expect(result.swap).toEqual({ with: 'Amelia', movedTo: '2026-12-28' });
+    });
+
+    it('usulan pengganti diteruskan ke layanan tukar sebagai pilihan utama', async () => {
+        const { service, prisma, swapper } = setup();
+        prisma.user.findFirst.mockResolvedValue({ id: 'u2', name: 'Amelia' });
+
+        await service.submitIzin('u1', 'a1', { reason: 'Anak sakit', replacementId: 'u2' });
+
+        expect(swapper.swapInTransaction).toHaveBeenCalledWith(
+            {},
+            expect.objectContaining({ replacementId: 'u2' }),
+            expect.anything(),
+        );
+    });
+
+    it('gagal menukar tidak menggagalkan izin: admin diminta menyesuaikan manual', async () => {
+        const { service, notifications, swapper } = setup();
+        const logError = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+        swapper.swapInTransaction.mockRejectedValue(new Error('bentrok'));
+
+        const result = await service.submitIzin('u1', 'a1', { reason: 'Anak sakit' });
+
+        expect(result.swap).toBeNull();
+        expect(notifications.enqueue).toHaveBeenCalledTimes(1);
+        expect(notifications.enqueue.mock.calls[0][0][0].type).toBe(NotificationType.IZIN_ADMIN);
+        logError.mockRestore();
     });
 
     it('pesan ke admin memakai template dari pengaturan', async () => {

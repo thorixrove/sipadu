@@ -1,4 +1,4 @@
-import type { Coordinates, MySchedule, ReplacementOption } from '@/types/mySchedule';
+import type { Coordinates, IzinResult, MySchedule, ReplacementOption } from '@/types/mySchedule';
 import { apiRequest } from './apiClient';
 
 export const myScheduleService = {
@@ -12,8 +12,8 @@ export const myScheduleService = {
         return apiRequest<{ id: string }>(`/my-schedule/${id}/hadir`, { method: 'POST', body: form });
     },
 
-    submitIzin: (id: string, reason: string, replacementId?: string): Promise<{ id: string }> =>
-        apiRequest<{ id: string }>(`/my-schedule/${id}/izin`, {
+    submitIzin: (id: string, reason: string, replacementId?: string): Promise<IzinResult> =>
+        apiRequest<IzinResult>(`/my-schedule/${id}/izin`, {
             method: 'POST',
             body: { reason, replacementId },
         }),

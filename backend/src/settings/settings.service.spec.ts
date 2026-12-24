@@ -34,7 +34,7 @@ describe('SettingsService - template', () => {
         expect(await service.getTemplate('GRUP')).toBe('Jaga {daftar_petugas}');
 
         const list = await service.listTemplates();
-        expect(list).toHaveLength(7);
+        expect(list).toHaveLength(9);
         expect(list.find((item) => item.key === 'GRUP')).toMatchObject({ customized: true });
         expect(list.find((item) => item.key === 'IZIN_ADMIN')).toMatchObject({ customized: false });
     });

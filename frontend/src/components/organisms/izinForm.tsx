@@ -62,7 +62,8 @@ export default function IzinForm({ onSubmit, options, loading, error }: IzinForm
                     ))}
                 </SelectField>
                 <p className="text-xs text-slate-500">
-                    Pilih rekan yang bersedia menggantikan Anda. Keputusan akhir ada di admin.
+                    Posisi jaga Anda otomatis ditukar dengan rekan yang belum berjaga bulan ini. Rekan yang Anda
+                    pilih didahulukan bila memenuhi syarat; bila tidak, sistem memilih rekan lain secara acak.
                 </p>
             </div>
             <div className="flex justify-end">

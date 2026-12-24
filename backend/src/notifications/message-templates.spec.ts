@@ -6,6 +6,8 @@ import {
     izinAdminMessage,
     plottingAdminMessage,
     replacementAssignedMessage,
+    swapAbsenteeMessage,
+    swapReplacementMessage,
     todayReminder,
     tomorrowReminder,
 } from './message-templates';
@@ -73,6 +75,47 @@ describe('message-templates', () => {
         expect(text).toContain('paling lambat pukul 12.00 WIT');
     });
 
+    it('pesan tukar jadwal: pengganti tahu tanggal yang digantikan dan tanggal jaganya yang pindah', () => {
+        const text = swapReplacementMessage({
+            name: 'Amelia',
+            original: 'Olivia',
+            category: 'PST',
+            date: '2026-12-21',
+            startTime: '08:00',
+            endTime: '16:00',
+            movedDate: '2026-12-28',
+            deadlineAt: new Date('2026-12-21T12:00:00+09:00'),
+            appUrl: 'https://sipadu.example.id',
+        });
+        expect(text).toContain('Halo Amelia');
+        expect(text).toContain('menggantikan Olivia pada jadwal jaga PST');
+        expect(text).toContain('Senin, 21 Desember 2026');
+        expect(text).toContain('jadwal jaga Anda semula (Senin, 28 Desember 2026) dipindahkan ke Olivia');
+        expect(text).toContain('paling lambat pukul 12.00 WIT');
+    });
+
+    it('pesan tukar jadwal: petugas yang absen tahu penyebab, penggantinya, dan jadwal barunya', () => {
+        const base = {
+            name: 'Olivia',
+            category: 'PST',
+            date: '2026-12-21',
+            replacement: 'Amelia',
+            movedDate: '2026-12-28',
+            movedStartTime: '09:00',
+            movedEndTime: '17:00',
+            appUrl: 'https://sipadu.example.id',
+        };
+        const izin = swapAbsenteeMessage({ ...base, reason: 'IZIN' });
+        expect(izin).toContain('Anda mengajukan izin');
+        expect(izin).toContain('digantikan oleh Amelia');
+        expect(izin).toContain('Senin, 28 Desember 2026');
+        expect(izin).toContain('Pukul 09.00 - 17.00 WIT');
+
+        expect(swapAbsenteeMessage({ ...base, reason: 'TIDAK_KONFIRMASI' })).toContain(
+            'Anda tidak mengonfirmasi kehadiran',
+        );
+    });
+
     it('pesan plotting untuk admin sesuai hasilnya', () => {
         const base = {
             petugas: 'Olivia',
@@ -94,6 +137,17 @@ describe('message-templates', () => {
             replacement: null,
         });
         expect(failed).toContain('*Pengganti Tidak Mengonfirmasi*');
+
+        const swapped = plottingAdminMessage({
+            ...base,
+            result: 'DITUKAR',
+            reason: 'IZIN',
+            replacement: 'Amelia',
+            movedDate: '2026-12-28',
+        });
+        expect(swapped).toContain('Mengajukan izin');
+        expect(swapped).toContain('Amelia menggantikan pada tanggal ini, dan Olivia dipindah ke Senin, 28 Desember 2026');
+        expect(swapped).not.toContain('secara manual');
     });
 
     it('pesan izin untuk admin memuat petugas, kategori, alasan, dan usulan pengganti', () => {

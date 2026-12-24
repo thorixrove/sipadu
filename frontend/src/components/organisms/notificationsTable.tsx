@@ -19,6 +19,7 @@ const TYPE_LABEL: Record<NotificationType, string> = {
     IZIN_ADMIN: 'Pengajuan izin (admin)',
     JADWAL_PENGGANTI: 'Penunjukan pengganti',
     PLOTTING_ADMIN: 'Plotting otomatis (admin)',
+    JADWAL_TUKAR: 'Tukar jadwal (petugas)',
 };
 
 const headCell =

@@ -11,7 +11,8 @@ export interface PlanAssignment {
     phone: string;
     isActive: boolean;
     status: AttendanceStatus;
-    // Pengganti hasil plotting otomatis: tidak diberi pengingat biasa (sudah menerima pesan penunjukan).
+    // Hasil plotting/tukar jadwal otomatis. Bila punya batas konfirmasi khusus (terjadi pada hari jaga itu sendiri),
+    // tidak diberi pengingat biasa karena sudah menerima pesan penunjukan; untuk tanggal mendatang pengingat biasa tetap dikirim.
     autoPlotted: boolean;
     deadlineAt: Date | null;
     // Jadwal (tanggal + kategori) tempat petugas bertugas; rekan jaga dan pesan grup dikelompokkan per jadwal.
@@ -80,7 +81,7 @@ export function planNotifications(input: PlanInput): NewNotification[] {
     if (minutes >= toMinutes(TODAY_REMINDER_TIME)) {
         // Setelah batas konfirmasi, pengingat tidak ada gunanya lagi.
         const open = namesOn(today).filter(
-            (a) => !a.autoPlotted && !isPastDeadline(a.date, a.startTime, now, a.deadlineAt),
+            (a) => !(a.autoPlotted && a.deadlineAt) && !isPastDeadline(a.date, a.startTime, now, a.deadlineAt),
         );
 
         for (const assignment of open) {

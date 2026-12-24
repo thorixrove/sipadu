@@ -37,12 +37,12 @@ export default function ConfirmationCard({ assignment, onHadir, onIzin }: Confir
                 <span>
                     Konfirmasi paling lambat pukul {formatTimeWit(actions.deadlineAt)} WIT pada hari jaga.
                     Jika tidak ada konfirmasi apa pun sampai batas itu, status otomatis menjadi{' '}
-                    <strong>Tidak Hadir</strong> dan sistem menunjuk petugas pengganti secara otomatis.
+                    <strong>Tidak Hadir</strong> dan posisi jaga Anda ditukar otomatis dengan petugas lain yang belum berjaga.
                 </span>
             </p>
             {assignment.autoPlotted && (
                 <p className="text-center text-sm font-medium text-slate-700">
-                    Anda ditunjuk otomatis sebagai pengganti petugas yang tidak mengonfirmasi.
+                    Jadwal ini diatur otomatis oleh sistem: menggantikan petugas yang izin atau tidak hadir, atau hasil tukar jadwal Anda.
                 </p>
             )}
             {actions.message && <p className="text-center text-sm text-slate-600">{actions.message}</p>}

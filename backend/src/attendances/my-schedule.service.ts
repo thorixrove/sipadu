@@ -22,6 +22,7 @@ import { SubmitIzinDto } from './dto/submit-izin.dto';
 import { formatWitTime, getWindow, resolveActions } from './utils/attendance-window';
 import { detectImage } from './utils/image-type';
 import { SettingsService } from '../settings/settings.service';
+import { type AbsentAssignment, ScheduleSwapService, type SwapResult } from './schedule-swap.service';
 
 const HISTORY_LIMIT = 10;
 
@@ -56,6 +57,7 @@ export class MyScheduleService {
         private readonly storage: StorageService,
         private readonly notifications: NotificationsService,
         private readonly settings: SettingsService,
+        private readonly swapper: ScheduleSwapService,
         config: ConfigService,
     ) {
         this.office = this.readOffice(config);
@@ -169,8 +171,45 @@ export class MyScheduleService {
                 replacementId: replacement?.id ?? null,
             },
         });
-        await this.notifyAdmins(id, assignment, dto.reason, replacement?.name ?? null);
-        return { id, status: AttendanceStatus.IZIN, izinReason: dto.reason, replacement };
+
+        // Posisi jaganya langsung ditukar dengan petugas yang belum berjaga (dipilih acak; usulan pengganti
+        // didahulukan bila memenuhi syarat). Bila tidak ada yang bisa ditukar, admin diminta menyesuaikan manual.
+        const absent: AbsentAssignment = {
+            id,
+            userId,
+            period: assignment.period,
+            replacementId: replacement?.id ?? null,
+            user: assignment.user,
+            schedule: { id: assignment.scheduleId, ...assignment.schedule },
+        };
+        const swap = await this.trySwap(absent, now);
+        if (swap.swapped) {
+            await this.swapper.notifySwap(absent, swap, 'IZIN');
+        } else {
+            await this.notifyAdmins(id, assignment, dto.reason, replacement?.name ?? null);
+        }
+        return {
+            id,
+            status: AttendanceStatus.IZIN,
+            izinReason: dto.reason,
+            replacement,
+            // Hasil tukar: nama pengganti dan tanggal jaga baru petugas ini (null bila tidak ada yang ditukar).
+            swap: swap.swapped ? { with: swap.replacement.name, movedTo: swap.moved.date } : null,
+        };
+    }
+
+    // Izin sudah tersimpan; gagal menukar tidak menggagalkan izin.
+    private async trySwap(absent: AbsentAssignment, now: Date): Promise<SwapResult> {
+        try {
+            const { replacementConfirmMinutes } = await this.settings.getTiming();
+            const today = this.clock.todayWit();
+            return await this.prisma.$transaction((tx) =>
+                this.swapper.swapInTransaction(tx, absent, { now, today, replacementConfirmMinutes }),
+            );
+        } catch (error) {
+            this.logger.error('Gagal menukar jadwal otomatis untuk izin.', error as Error);
+            return { swapped: false };
+        }
     }
 
     // Rekan yang boleh diusulkan sebagai pengganti: petugas aktif sekategori yang belum berjaga pada tanggal itu.
@@ -189,6 +228,7 @@ export class MyScheduleService {
             select: {
                 status: true,
                 scheduleId: true,
+                period: true,
                 deadlineAt: true,
                 user: { select: { name: true } },
                 schedule: {

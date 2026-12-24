@@ -41,14 +41,20 @@ function setup(candidates = [{ id: 'u2', name: 'Amelia', phone: '6281222222222' 
         getTemplate: jest.fn(async (key: TemplateKey) => TEMPLATE_DEFINITIONS[key].body),
         getTiming: jest.fn().mockResolvedValue({ confirmDeadlineMinutes: 180, replacementConfirmMinutes: 60 }),
     };
+    // Bawaan: tidak ada petugas yang bisa ditukar, sehingga jalur pengganti baru yang dipakai.
+    const swapper = {
+        swapInTransaction: jest.fn().mockResolvedValue({ swapped: false }),
+        notifySwap: jest.fn().mockResolvedValue(undefined),
+    };
     const config = { get: () => 'https://sipadu.example.id' };
     const service = new AttendancePlottingService(
         prisma as never,
         notifications as never,
         settings as never,
+        swapper as never,
         config as never,
     );
-    return { service, tx, prisma, notifications, settings };
+    return { service, tx, prisma, notifications, settings, swapper };
 }
 
 describe('AttendancePlottingService', () => {
@@ -102,6 +108,47 @@ describe('AttendancePlottingService', () => {
         const [items] = notifications.enqueue.mock.calls[0];
         const pengganti = items.find((i: { type: string }) => i.type === NotificationType.JADWAL_PENGGANTI);
         expect(pengganti.message).toBe('Ganti Olivia, konfirmasi 11.30');
+    });
+
+    it('posisi ditukar dengan petugas yang belum berjaga: tidak ada pengganti baru, semua pihak diberi tahu lewat layanan tukar', async () => {
+        const { service, tx, notifications, swapper } = setup();
+        const swap = {
+            swapped: true,
+            absentee: { id: 'u1', name: 'Olivia', phone: '1' },
+            replacement: { id: 'y1', name: 'Amelia', phone: '2' },
+            newAssignmentId: 'baru-y',
+            movedAssignmentId: 'baru-x',
+            moved: { date: '2026-12-28', startTime: '08:00', endTime: '16:00' },
+            deadlineAt: at('12:00:00'),
+        };
+        swapper.swapInTransaction.mockResolvedValue(swap);
+        const random = () => 0.3;
+
+        await service.handle(overdue, at('11:00:00'), TODAY, random);
+
+        expect(tx.scheduleAssignment.updateMany).toHaveBeenCalledWith({
+            where: { id: 'a1', status: 'MENUNGGU' },
+            data: { status: 'TIDAK_HADIR' },
+        });
+        expect(swapper.swapInTransaction).toHaveBeenCalledWith(tx, overdue, {
+            now: at('11:00:00'),
+            today: TODAY,
+            replacementConfirmMinutes: 60,
+            random,
+        });
+        expect(swapper.notifySwap).toHaveBeenCalledWith(overdue, swap, 'TIDAK_KONFIRMASI');
+        // Jalur pengganti baru tidak dipakai.
+        expect(tx.user.findMany).not.toHaveBeenCalled();
+        expect(tx.scheduleAssignment.create).not.toHaveBeenCalled();
+        expect(notifications.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('pengganti hasil tukar yang juga tidak konfirmasi tidak ditukar lagi', async () => {
+        const { service, swapper } = setup();
+
+        await service.handle({ ...overdue, autoPlotted: true }, at('12:00:00'), TODAY, () => 0);
+
+        expect(swapper.swapInTransaction).not.toHaveBeenCalled();
     });
 
     it('kandidat: petugas aktif sekategori, bukan dirinya, dan belum punya jadwal pada tanggal itu', async () => {

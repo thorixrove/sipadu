@@ -13,6 +13,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { witInstant } from './utils/attendance-window';
 import { pickReplacement } from './utils/replacement-picker';
+import { ScheduleSwapService, type SwapResult } from './schedule-swap.service';
 
 
 const MINUTE_MS = 60_000;
@@ -42,6 +43,8 @@ interface Chosen {
 
 type Outcome =
     | { kind: 'DITUNJUK'; replacement: Chosen; assignmentId: string; deadlineAt: Date }
+    // Posisi ditukar dengan petugas yang belum berjaga (cara utama).
+    | { kind: 'DITUKAR'; swap: Extract<SwapResult, { swapped: true }> }
     | { kind: 'TIDAK_ADA_KANDIDAT' }
     | { kind: 'PENGGANTI_TIDAK_KONFIRMASI' }
     // Hari jaga sudah lewat atau shift selesai: cukup ditandai Tidak Hadir.
@@ -58,6 +61,7 @@ export class AttendancePlottingService {
         private readonly prisma: PrismaService,
         private readonly notifications: NotificationsService,
         private readonly settings: SettingsService,
+        private readonly swapper: ScheduleSwapService,
         config: ConfigService,
     ) {
         this.appUrl = config.get<string>('FRONTEND_URL') ?? '';
@@ -85,6 +89,16 @@ export class AttendancePlottingService {
             if (date !== today || now.getTime() >= shiftEnd.getTime()) return { kind: 'TANPA_PLOTTING' };
             // Hanya satu kali plotting per jadwal: pengganti yang juga tidak konfirmasi tidak diganti lagi.
             if (item.autoPlotted) return { kind: 'PENGGANTI_TIDAK_KONFIRMASI' };
+
+            // Cara utama: tukar posisi dengan petugas yang belum berjaga (dipilih acak). Bila tidak ada yang
+            // memenuhi syarat, di bawah ini dicarikan pengganti baru seperti sebelumnya.
+            const swap = await this.swapper.swapInTransaction(tx, item, {
+                now,
+                today,
+                replacementConfirmMinutes,
+                random,
+            });
+            if (swap.swapped) return { kind: 'DITUKAR', swap };
 
             const candidates = await tx.user.findMany({
                 where: {
@@ -138,13 +152,17 @@ export class AttendancePlottingService {
         });
 
         if (!outcome || outcome.kind === 'TANPA_PLOTTING') return;
+        if (outcome.kind === 'DITUKAR') {
+            await this.swapper.notifySwap(item, outcome.swap, 'TIDAK_KONFIRMASI');
+            return;
+        }
         await this.notify(item, date, outcome);
     }
 
     private async notify(
         item: OverdueAssignment,
         date: string,
-        outcome: Exclude<Outcome, { kind: 'TANPA_PLOTTING' }>,
+        outcome: Exclude<Outcome, { kind: 'TANPA_PLOTTING' | 'DITUKAR' }>,
     ): Promise<void> {
         try {
             const admins = await this.prisma.user.findMany({

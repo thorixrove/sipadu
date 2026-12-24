@@ -17,12 +17,18 @@ export interface MyAssignment {
     izinReason: string | null;
     // Nama rekan yang diusulkan sebagai pengganti saat izin.
     replacement: string | null;
-    // Anda ditunjuk otomatis sebagai pengganti petugas yang tidak mengonfirmasi.
+    // Penugasan ini diatur otomatis oleh sistem (pengganti atau hasil tukar jadwal).
     autoPlotted: boolean;
     partners: string[];
     checkedInAt: string | null;
     hasPhoto: boolean;
     actions: AllowedActions;
+}
+
+// Hasil pengajuan izin. swap terisi bila posisi jaga langsung ditukar dengan petugas yang belum berjaga.
+export interface IzinResult {
+    id: string;
+    swap: { with: string; movedTo: string } | null;
 }
 
 // Rekan yang boleh diusulkan sebagai pengganti.

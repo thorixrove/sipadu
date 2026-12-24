@@ -12,6 +12,7 @@ import { MyScheduleService } from './my-schedule.service';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { AttendancePlottingService } from './attendance-plotting.service';
 import { SettingsModule } from '../settings/settings.module';
+import { ScheduleSwapService } from './schedule-swap.service';
 
 @Module({
     imports: [ScheduleModule.forRoot(), StorageModule, NotificationsModule, SettingsModule],
@@ -21,6 +22,7 @@ import { SettingsModule } from '../settings/settings.module';
         MyScheduleService,
         AttendancesService,
         AttendancePlottingService,
+        ScheduleSwapService,
         AttendanceSweeperService,
         { provide: APP_INTERCEPTOR, useClass: LazySweepInterceptor },
     ],
