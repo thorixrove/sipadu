@@ -5,7 +5,7 @@ import { ClockService } from '../common/clock/clock.service';
 import { fromDbDate, toDbDate } from '../common/utils/date.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { SWEEP_MIN_INTERVAL_MS } from './attendance.constants';
-import { isPastDeadline } from './utils/attendance-window';
+import { isPastDeadline, timingSelect } from './utils/attendance-window';
 import { AttendancePlottingService } from './attendance-plotting.service';
 import { SettingsService } from '../settings/settings.service';
 
@@ -45,7 +45,7 @@ export class AttendanceSweeperService {
         const pending = await this.prisma.scheduleAssignment.findMany({
             where: {
                 status: AttendanceStatus.MENUNGGU,
-                schedule: { date: { lte: toDbDate(today) } },
+                schedule: { date: { lte: new Date(toDbDate(today).getTime() + 24 * 60 * 60 * 1000) } },
             },
             select: {
                 id: true,
@@ -62,7 +62,7 @@ export class AttendanceSweeperService {
                         startTime: true,
                         endTime: true,
                         categoryId: true,
-                        category: { select: { name: true } },
+                        category: { select: { name: true, ...timingSelect } },
                     },
                 },
             },
@@ -75,6 +75,7 @@ export class AttendanceSweeperService {
                 now,
                 item.deadlineAt,
                 item.presenceConfirmedAt !== null,
+                item.schedule.category,
             ),
         );
 

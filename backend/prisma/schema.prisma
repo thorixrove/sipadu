@@ -66,8 +66,12 @@ model Category {
   createdAt DateTime   @default(now()) @map("created_at")
   users     User[]
   schedules Schedule[]
-  // Aturan jadwal kategori ini; berlaku untuk jadwal yang dibuat sesudah diubah.
+    // Aturan jadwal kategori ini; berlaku untuk jadwal yang dibuat sesudah diubah.
   shiftSize Int        @default(2) @map("shift_size")
+  confirmBeforeMinutes Int @default(180) @map("confirm_before_minutes")
+  opensBeforeMinutes Int @default(60) @map("opens_before_minutes")
+  deadlineAfterMinutes Int @default(180) @map("deadline_after_minutes")
+  remindBeforeMinutes Int @default(240) @map("remind_before_minutes")
   startTime String     @default("08:00") @map("start_time")
   endTime   String     @default("16:00") @map("end_time")
 

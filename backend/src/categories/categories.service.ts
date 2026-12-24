@@ -17,6 +17,10 @@ export interface CategoryItem {
     shiftSize: number;
     startTime: string;
     endTime: string;
+    confirmBeforeMinutes: number;
+    opensBeforeMinutes: number;
+    deadlineAfterMinutes: number;
+    remindBeforeMinutes: number;
 }
 
 function toItem(row: Category, petugasCount: number): CategoryItem {
@@ -27,6 +31,10 @@ function toItem(row: Category, petugasCount: number): CategoryItem {
         shiftSize: row.shiftSize,
         startTime: row.startTime,
         endTime: row.endTime,
+        confirmBeforeMinutes: row.confirmBeforeMinutes,
+        opensBeforeMinutes: row.opensBeforeMinutes,
+        deadlineAfterMinutes: row.deadlineAfterMinutes,
+        remindBeforeMinutes: row.remindBeforeMinutes,
     };
 }
 
@@ -96,13 +104,17 @@ export class CategoriesService {
             ...(dto.shiftSize !== undefined ? { shiftSize: dto.shiftSize } : {}),
             ...(dto.startTime !== undefined ? { startTime: dto.startTime } : {}),
             ...(dto.endTime !== undefined ? { endTime: dto.endTime } : {}),
+            ...(dto.confirmBeforeMinutes !== undefined ? { confirmBeforeMinutes: dto.confirmBeforeMinutes } : {}),
+            ...(dto.opensBeforeMinutes !== undefined ? { opensBeforeMinutes: dto.opensBeforeMinutes } : {}),
+            ...(dto.deadlineAfterMinutes !== undefined ? { deadlineAfterMinutes: dto.deadlineAfterMinutes } : {}),
+            ...(dto.remindBeforeMinutes !== undefined ? { remindBeforeMinutes: dto.remindBeforeMinutes } : {}),
         };
     }
 
     // Jam berformat HH:mm sehingga perbandingan teks sama dengan perbandingan waktu.
     private assertHours(startTime: string, endTime: string): void {
-        if (endTime <= startTime) {
-            throw new BadRequestException('Jam selesai harus setelah jam masuk.');
+        if (endTime === startTime) {
+            throw new BadRequestException('Jam selesai tidak boleh sama dengan jam masuk.');
         }
     }
 

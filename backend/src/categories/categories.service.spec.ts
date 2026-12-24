@@ -70,11 +70,11 @@ describe('CategoriesService - aturan jadwal', () => {
         const { service, prisma } = setup();
 
         await expect(
-            service.create({ name: 'Satpam', startTime: '16:00', endTime: '08:00' }),
+            service.create({ name: 'Satpam', startTime: '16:00', endTime: '16:00' }),
         ).rejects.toBeInstanceOf(BadRequestException);
         await expect(
             service.create({ name: 'Satpam', startTime: '09:00', endTime: '09:00' }),
-        ).rejects.toThrow('Jam selesai harus setelah jam masuk.');
+        ).rejects.toThrow('Jam selesai tidak boleh sama dengan jam masuk.');
         expect(prisma.category.create).not.toHaveBeenCalled();
     });
 
@@ -88,8 +88,8 @@ describe('CategoriesService - aturan jadwal', () => {
         });
 
         // Jam masuk baru 17:00 melewati jam selesai lama (16:00).
-        await expect(service.update('c1', { name: 'PST', startTime: '17:00' })).rejects.toThrow(
-            'Jam selesai harus setelah jam masuk.',
+        await expect(service.update('c1', { name: 'PST', startTime: '16:00' })).rejects.toThrow(
+            'Jam selesai tidak boleh sama dengan jam masuk.',
         );
     });
 

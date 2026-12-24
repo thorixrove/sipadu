@@ -20,7 +20,7 @@ import { QuerySchedulesDto } from './dto/query-schedules.dto';
 import { ReplaceAssignmentDto } from './dto/replace-assignment.dto';
 import { ResetScheduleDto } from './dto/reset-schedule.dto';
 import { AssignmentRecord, assignmentSelect } from './schedules.select';
-import { lateConfirmDeadline } from '../attendances/utils/attendance-window';
+import { lateConfirmDeadline, timingSelect } from '../attendances/utils/attendance-window';
 
 export interface ScheduleRow {
     id: string;
@@ -93,7 +93,7 @@ export class SchedulesService {
         // Aturan jadwal (jumlah petugas per hari dan jam) mengikuti kategori.
         const category = await this.prisma.category.findUnique({
             where: { id: dto.categoryId },
-            select: { shiftSize: true, startTime: true, endTime: true },
+            select: { shiftSize: true, startTime: true, endTime: true, ...timingSelect },
         });
         if (!category) throw new NotFoundException('Kategori tidak ditemukan.');
 
@@ -116,7 +116,7 @@ export class SchedulesService {
         const created = await this.prisma.scheduleAssignment.create({
             data: {
                 period,
-                deadlineAt: lateConfirmDeadline(dto.date, category.startTime) ?? undefined,
+                deadlineAt: lateConfirmDeadline(dto.date, category.startTime, new Date(), category) ?? undefined,
                 user: { connect: { id: dto.userId } },
                 schedule: {
                     connectOrCreate: {
@@ -141,7 +141,7 @@ export class SchedulesService {
                 userId: true,
                 period: true,
                 scheduleId: true,
-                schedule: { select: { categoryId: true, date: true, startTime: true } },
+                schedule: { select: { categoryId: true, date: true, startTime: true, category: { select: timingSelect } } },
                 attendance: { select: { id: true } },
             },
         });
@@ -172,7 +172,7 @@ export class SchedulesService {
                 status: AttendanceStatus.MENUNGGU,
                 confirmedAt: null,
                 presenceConfirmedAt: null,
-                deadlineAt: lateConfirmDeadline(fromDbDate(current.schedule.date), current.schedule.startTime),
+                deadlineAt: lateConfirmDeadline(fromDbDate(current.schedule.date), current.schedule.startTime, new Date(), current.schedule.category),
                 izinReason: null,
                 replacementId: null,
             },

@@ -1,8 +1,8 @@
 // Aturan pengiriman notifikasi. Ubah di sini bila kebijakan kantor berubah.
 
 // Waktu kirim (WIT, format HH:mm).
-// Pesan "hari ini" (pribadi + grup) mulai dikirim pukul ini pada hari jaga.
-export const TODAY_REMINDER_TIME = '07:00';
+// Bawaan: pesan hari-H (pribadi + grup) dikirim sekian menit sebelum jam masuk.
+export const REMIND_BEFORE_START_MINUTES = 240;
 // Pengingat "besok" (pribadi) mulai dikirim pukul ini pada H-1.
 export const TOMORROW_REMINDER_TIME = '16:00';
 

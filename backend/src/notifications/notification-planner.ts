@@ -1,6 +1,6 @@
 import { AttendanceStatus, NotificationType } from '@prisma/client';
-import { isPastDeadline } from '../attendances/utils/attendance-window';
-import { TODAY_REMINDER_TIME, TOMORROW_REMINDER_TIME } from './notification.constants';
+import { isPastDeadline, witInstant, type TimingRules } from '../attendances/utils/attendance-window';
+import { REMIND_BEFORE_START_MINUTES, TOMORROW_REMINDER_TIME } from './notification.constants';
 import { groupSchedule, todayReminder, tomorrowReminder } from './message-templates';
 import type { TemplateKey } from './message-template-defaults';
 
@@ -18,6 +18,7 @@ export interface PlanAssignment {
     // Jadwal (tanggal + kategori) tempat petugas bertugas; rekan jaga dan pesan grup dikelompokkan per jadwal.
     scheduleId: string;
     category: string;
+    rules?: TimingRules;
     date: string;
     startTime: string;
     endTime: string;
@@ -68,6 +69,7 @@ export function planNotifications(input: PlanInput): NewNotification[] {
 
     const dutyInput = (assignment: PlanAssignment) => ({
         name: assignment.name,
+        rules: assignment.rules,
         date: assignment.date,
         startTime: assignment.startTime,
         endTime: assignment.endTime,
@@ -83,10 +85,15 @@ export function planNotifications(input: PlanInput): NewNotification[] {
         appUrl,
     });
 
-    if (minutes >= toMinutes(TODAY_REMINDER_TIME)) {
+    // Pesan hari-H dikirim sekian menit sebelum jam masuk kategori, selama absen belum ditutup.
+    const due = (a: PlanAssignment) =>
+        now.getTime() >=
+        witInstant(a.date, a.startTime).getTime() - (a.rules?.remindBeforeMinutes ?? REMIND_BEFORE_START_MINUTES) * 60_000 &&
+        !isPastDeadline(a.date, a.startTime, now, null, true, a.rules);
+    {
         // Setelah batas konfirmasi, pengingat tidak ada gunanya lagi.
-        const open = namesOn(today).filter(
-            (a) => !(a.autoPlotted && a.deadlineAt) && !isPastDeadline(a.date, a.startTime, now, a.deadlineAt),
+        const open = assignments.filter(
+            (a) => due(a) && !(a.autoPlotted && a.deadlineAt),
         );
 
         for (const assignment of open) {
@@ -103,8 +110,8 @@ export function planNotifications(input: PlanInput): NewNotification[] {
         // Satu pesan grup untuk setiap jadwal (tiap kategori punya jadwalnya sendiri).
         const bySchedule = new Map<string, PlanAssignment[]>();
         // Grup memuat semua yang masih berjaga, termasuk pengganti hasil plotting.
-        const onDuty = namesOn(today).filter(
-            (a) => a.status !== AttendanceStatus.TIDAK_HADIR && !isPastDeadline(a.date, a.startTime, now),
+        const onDuty = assignments.filter(
+            (a) => a.status !== AttendanceStatus.TIDAK_HADIR && due(a),
         );
         for (const item of onDuty) {
             bySchedule.set(item.scheduleId, [...(bySchedule.get(item.scheduleId) ?? []), item]);
@@ -117,7 +124,7 @@ export function planNotifications(input: PlanInput): NewNotification[] {
                     target: groupTarget,
                     message: groupSchedule(
                         {
-                            date: today,
+                            date: members[0].date,
                             category: members[0].category,
                             startTime: members[0].startTime,
                             endTime: members[0].endTime,

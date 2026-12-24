@@ -6,6 +6,7 @@ import { fromDbDate, toDbDate } from '../common/utils/date.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from './notifications.service';
 import { PlanAssignment, planNotifications } from './notification-planner';
+import { timingSelect } from '../attendances/utils/attendance-window';
 import { SettingsService } from '../settings/settings.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -75,7 +76,7 @@ export class NotificationSchedulerService {
                         date: true,
                         startTime: true,
                         endTime: true,
-                        category: { select: { name: true } },
+                        category: { select: { name: true, ...timingSelect } },
                     },
                 },
             },
@@ -92,6 +93,7 @@ export class NotificationSchedulerService {
             deadlineAt: row.deadlineAt,
             scheduleId: row.schedule.id,
             category: row.schedule.category.name,
+            rules: row.schedule.category,
             date: fromDbDate(row.schedule.date),
             startTime: row.schedule.startTime,
             endTime: row.schedule.endTime,

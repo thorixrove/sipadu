@@ -17,6 +17,27 @@ export interface AttendanceWindow {
     deadlineAt: Date;
 }
 
+// Aturan waktu satu kategori (menit, relatif terhadap jam masuk). Kosong = nilai bawaan.
+export interface TimingRules {
+    confirmBeforeMinutes?: number;
+    opensBeforeMinutes?: number;
+    deadlineAfterMinutes?: number;
+    remindBeforeMinutes?: number;
+}
+
+export const timingSelect = {
+    confirmBeforeMinutes: true,
+    opensBeforeMinutes: true,
+    deadlineAfterMinutes: true,
+    remindBeforeMinutes: true,
+} as const;
+
+// Jam selesai yang lebih kecil dari jam masuk berarti shift selesai keesokan harinya.
+export function shiftEndInstant(date: string, startTime: string, endTime: string): Date {
+    const nextDay = endTime <= startTime ? 24 * 60 * MINUTE_MS : 0;
+    return new Date(witInstant(date, endTime).getTime() + nextDay);
+}
+
 export interface AllowedActions {
     canHadir: boolean;
     canIzin: boolean;
@@ -45,12 +66,13 @@ export function getWindow(
     date: string,
     startTime: string,
     deadlineOverride?: Date | null,
+    rules: TimingRules = {},
 ): AttendanceWindow {
     const start = witInstant(date, startTime).getTime();
-    const normalDeadline = start + deadlineAfterStartMinutes * MINUTE_MS;
+    const normalDeadline = start + (rules.deadlineAfterMinutes ?? deadlineAfterStartMinutes) * MINUTE_MS;
     return {
-        opensAt: new Date(start - OPENS_BEFORE_START_MINUTES * MINUTE_MS),
-        confirmBy: deadlineOverride ?? new Date(start - CONFIRM_BEFORE_START_MINUTES * MINUTE_MS),
+        opensAt: new Date(start - (rules.opensBeforeMinutes ?? OPENS_BEFORE_START_MINUTES) * MINUTE_MS),
+        confirmBy: deadlineOverride ?? new Date(start - (rules.confirmBeforeMinutes ?? CONFIRM_BEFORE_START_MINUTES) * MINUTE_MS),
         // Pengganti yang ditunjuk terlambat tetap punya waktu absen sampai batas khususnya.
         deadlineAt: new Date(Math.max(normalDeadline, deadlineOverride?.getTime() ?? 0)),
     };
@@ -58,9 +80,9 @@ export function getWindow(
 
 // Petugas yang ditambahkan admin pada hari jaga setelah batas konfirmasi diberi batas khusus,
 // agar tidak langsung dinyatakan Tidak Hadir.
-export function lateConfirmDeadline(date: string, startTime: string, now: Date = new Date()): Date | null {
+export function lateConfirmDeadline(date: string, startTime: string, now: Date = new Date(), rules: TimingRules = {}): Date | null {
     const today = new Date(now.getTime() + WIT_OFFSET_MS).toISOString().slice(0, 10);
-    if (date !== today || now < getWindow(date, startTime).confirmBy) return null;
+    if (date < today || now < getWindow(date, startTime, null, rules).confirmBy) return null;
     return new Date(now.getTime() + REPLACEMENT_CONFIRM_MINUTES * MINUTE_MS);
 }
 
@@ -70,8 +92,9 @@ export function isPastDeadline(
     now: Date,
     deadlineOverride?: Date | null,
     confirmed = true,
+    rules: TimingRules = {},
 ): boolean {
-    const window = getWindow(date, startTime, deadlineOverride);
+    const window = getWindow(date, startTime, deadlineOverride, rules);
     return now.getTime() >= (confirmed ? window.deadlineAt : window.confirmBy).getTime();
 }
 
@@ -87,6 +110,7 @@ export function resolveActions(
     now: Date,
     deadlineOverride?: Date | null,
     confirmed = false,
+    rules: TimingRules = {},
 ): AllowedActions {
     if (status === AttendanceStatus.TIDAK_HADIR) {
         return {
@@ -99,7 +123,7 @@ export function resolveActions(
         return { canHadir: false, canIzin: false, message: 'Anda sudah mengonfirmasi jadwal ini.' };
     }
 
-    const { opensAt, confirmBy, deadlineAt } = getWindow(date, startTime, deadlineOverride);
+    const { opensAt, confirmBy, deadlineAt } = getWindow(date, startTime, deadlineOverride, rules);
     if (now.getTime() >= (confirmed ? deadlineAt : confirmBy).getTime()) {
         return { canHadir: false, canIzin: false, message: 'Batas konfirmasi sudah lewat.' };
     }

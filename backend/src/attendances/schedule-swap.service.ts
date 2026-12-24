@@ -12,7 +12,7 @@ import { NewNotification } from '../notifications/notification-planner';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
-import { getWindow, witInstant } from './utils/attendance-window';
+import { getWindow, shiftEndInstant, type TimingRules } from './utils/attendance-window';
 import { pickSwapPartner } from './utils/swap-picker';
 
 const MINUTE_MS = 60_000;
@@ -31,7 +31,7 @@ export interface AbsentAssignment {
         startTime: string;
         endTime: string;
         categoryId: string;
-        category: { name: string };
+        category: { name: string } & TimingRules;
     };
 }
 
@@ -90,9 +90,9 @@ export class ScheduleSwapService {
     ): Promise<SwapResult> {
         const date = fromDbDate(absent.schedule.date);
         // Tukar hanya untuk hari ini atau mendatang, dan hanya selama shift belum selesai.
-        if (date < ctx.today) return { swapped: false };
-        const shiftEnd = witInstant(date, absent.schedule.endTime);
-        if (date === ctx.today && ctx.now.getTime() >= shiftEnd.getTime()) return { swapped: false };
+        const shiftEnd = shiftEndInstant(date, absent.schedule.startTime, absent.schedule.endTime);
+        const overnight = absent.schedule.endTime <= absent.schedule.startTime;
+        if ((date < ctx.today && !overnight) || ctx.now.getTime() >= shiftEnd.getTime()) return { swapped: false };
 
         const rows = await tx.scheduleAssignment.findMany({
             where: {
@@ -151,7 +151,7 @@ export class ScheduleSwapService {
         await tx.scheduleAssignment.delete({ where: { id: row.id } });
 
         const deadlineAt =
-            date === ctx.today
+            date === ctx.today || ctx.now >= getWindow(date, absent.schedule.startTime, null, absent.schedule.category).confirmBy
                 ? new Date(Math.min(ctx.now.getTime() + ctx.replacementConfirmMinutes * MINUTE_MS, shiftEnd.getTime()))
                 : null;
         const created = await tx.scheduleAssignment.create({
@@ -243,7 +243,7 @@ export class ScheduleSwapService {
                         endTime: absent.schedule.endTime,
                         movedDate: swap.moved.date,
                         deadlineAt:
-                            swap.deadlineAt ?? getWindow(date, absent.schedule.startTime).confirmBy,
+                            swap.deadlineAt ?? getWindow(date, absent.schedule.startTime, null, absent.schedule.category).confirmBy,
                         appUrl: this.appUrl,
                     },
                     replacementTemplate,

@@ -12,15 +12,6 @@ interface TimingSettingsFormProps {
     onSave: (values: TimingSettings) => Promise<void>;
 }
 
-// Contoh jam: jaga 08.00 ditambah sekian menit.
-function addMinutes(time: string, minutes: number): string {
-    const [hour, minute] = time.split(':').map(Number);
-    const total = hour * 60 + minute + minutes;
-    const h = Math.floor(total / 60) % 24;
-    const m = total % 60;
-    return `${String(h).padStart(2, '0')}.${String(m).padStart(2, '0')}`;
-}
-
 function parseMinutes(value: string, limits: { min: number; max: number }, label: string): [number, string | null] {
     const parsed = Number(value);
     if (!Number.isInteger(parsed)) return [0, `${label} harus berupa angka bulat (menit).`];
@@ -76,16 +67,6 @@ export default function TimingSettingsForm({ timing, onSave }: TimingSettingsFor
             {saved && <Alert variant="success">Pengaturan waktu disimpan dan langsung berlaku.</Alert>}
             <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
-                    id="timing-deadline"
-                    label="Batas konfirmasi (menit setelah jam masuk)"
-                    type="number"
-                    inputMode="numeric"
-                    value={deadline}
-                    onChange={(event) => setDeadline(event.target.value)}
-                    error={deadlineError}
-                    disabled={saving}
-                />
-                <FormField
                     id="timing-replacement"
                     label="Waktu konfirmasi pengganti (menit sejak ditunjuk)"
                     type="number"
@@ -97,22 +78,8 @@ export default function TimingSettingsForm({ timing, onSave }: TimingSettingsFor
                 />
             </div>
             <ul className="space-y-1 rounded-lg bg-slate-100 p-3 text-xs text-slate-700">
-                <li>
-                    Contoh: jaga pukul 08.00 maka petugas harus mengonfirmasi paling lambat pukul{' '}
-                    <strong>{deadlineError ? '-' : addMinutes('08:00', deadlineValue)} WIT</strong>.
-                    Jam ini sekaligus jam plotting otomatis dan tertulis di pesan pengingat.
-                </li>
-                <li>
-                    Pengganti yang ditunjuk pukul {deadlineError ? '-' : addMinutes('08:00', deadlineValue)}{' '}
-                    punya waktu sampai{' '}
-                    <strong>
-                        {deadlineError || replacementError
-                            ? '-'
-                            : addMinutes('08:00', deadlineValue + replacementValue)}{' '}
-                        WIT
-                    </strong>
-                    , paling lama sampai jam jaga selesai.
-                </li>
+                <li>Batas konfirmasi dan batas absen diatur per kategori di menu Kelola Kategori.</li>
+                <li>Pengganti diberi waktu sejak ditunjuk, paling lama sampai jam jaga selesai.</li>
             </ul>
             <div className="flex justify-end">
                 <Button type="submit" loading={saving} disabled={!changed || Boolean(deadlineError || replacementError)}>

@@ -45,8 +45,8 @@ function plan(
 }
 
 describe('planNotifications', () => {
-    it('sebelum 07.00 tidak ada pesan hari ini', () => {
-        expect(plan('06:59', [olivia, amelia])).toEqual([]);
+    it('sebelum 04.00 tidak ada pesan hari ini', () => {
+        expect(plan('03:59', [olivia, amelia])).toEqual([]);
     });
 
     it('pukul 07.00: satu pesan pribadi per petugas + satu pesan grup', () => {

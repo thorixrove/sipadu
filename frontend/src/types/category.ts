@@ -10,6 +10,10 @@ export interface Category extends CategoryRef {
     shiftSize: number;
     startTime: string;
     endTime: string;
+    confirmBeforeMinutes: number;
+    opensBeforeMinutes: number;
+    deadlineAfterMinutes: number;
+    remindBeforeMinutes: number;
 }
 
 // Isian untuk menambah atau mengubah kategori.
@@ -18,4 +22,8 @@ export interface CategoryInput {
     shiftSize: number;
     startTime: string;
     endTime: string;
+    confirmBeforeMinutes: number;
+    opensBeforeMinutes: number;
+    deadlineAfterMinutes: number;
+    remindBeforeMinutes: number;
 }

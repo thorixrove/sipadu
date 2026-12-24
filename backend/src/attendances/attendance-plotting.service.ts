@@ -11,7 +11,7 @@ import { NewNotification } from '../notifications/notification-planner';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
-import { witInstant } from './utils/attendance-window';
+import { shiftEndInstant, type TimingRules } from './utils/attendance-window';
 import { pickReplacement } from './utils/replacement-picker';
 import { ScheduleSwapService, type SwapResult } from './schedule-swap.service';
 
@@ -31,7 +31,7 @@ export interface OverdueAssignment {
         startTime: string;
         endTime: string;
         categoryId: string;
-        category: { name: string };
+        category: { name: string } & TimingRules;
     };
 }
 
@@ -74,7 +74,7 @@ export class AttendancePlottingService {
         random: () => number = Math.random,
     ): Promise<void> {
         const date = fromDbDate(item.schedule.date);
-        const shiftEnd = witInstant(date, item.schedule.endTime);
+        const shiftEnd = shiftEndInstant(date, item.schedule.startTime, item.schedule.endTime);
         const { replacementConfirmMinutes } = await this.settings.getTiming();
 
         // Satu transaksi: tanda Tidak Hadir dan penugasan pengganti tersimpan bersamaan atau tidak sama sekali.
@@ -86,7 +86,8 @@ export class AttendancePlottingService {
             // Sudah diproses oleh proses lain (cron dan permintaan bisa berjalan bersamaan).
             if (marked.count === 0) return null;
 
-            if (date !== today || now.getTime() >= shiftEnd.getTime()) return { kind: 'TANPA_PLOTTING' };
+            const overnight = item.schedule.endTime <= item.schedule.startTime;
+            if ((date < today && !overnight) || now.getTime() >= shiftEnd.getTime()) return { kind: 'TANPA_PLOTTING' };
             // Hanya satu kali plotting per jadwal: pengganti yang juga tidak konfirmasi tidak diganti lagi.
             if (item.autoPlotted) return { kind: 'PENGGANTI_TIDAK_KONFIRMASI' };
 

@@ -33,4 +33,28 @@ export class CategoryDto {
     @IsOptional()
     @Matches(TIME_PATTERN, { message: TIME_MESSAGE })
     endTime?: string;
+
+    @IsOptional()
+    @IsInt()
+    @Min(0)
+    @Max(720)
+    confirmBeforeMinutes?: number;
+
+    @IsOptional()
+    @IsInt()
+    @Min(0)
+    @Max(720)
+    opensBeforeMinutes?: number;
+
+    @IsOptional()
+    @IsInt()
+    @Min(30)
+    @Max(720)
+    deadlineAfterMinutes?: number;
+
+    @IsOptional()
+    @IsInt()
+    @Min(30)
+    @Max(720)
+    remindBeforeMinutes?: number;
 }

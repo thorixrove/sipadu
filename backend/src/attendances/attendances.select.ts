@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { timingSelect } from './utils/attendance-window';
 
 // Data jadwal untuk tampilan petugas (termasuk nama rekan jaga).
 export const myAssignmentSelect = {
@@ -14,6 +15,7 @@ export const myAssignmentSelect = {
             date: true,
             startTime: true,
             endTime: true,
+            category: { select: timingSelect },
             assignments: { select: { userId: true, status: true, user: { select: { name: true } } } },
         },
     },

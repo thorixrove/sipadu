@@ -1,4 +1,4 @@
-import { formatWitTime, getWindow } from '../attendances/utils/attendance-window';
+import { formatWitTime, getWindow, type TimingRules } from '../attendances/utils/attendance-window';
 import { renderTemplate, TEMPLATE_DEFINITIONS, type TemplateKey } from './message-template-defaults';
 
 const longDate = new Intl.DateTimeFormat('id-ID', {
@@ -20,6 +20,7 @@ const clock = (time: string) => time.replace(':', '.');
 const defaultBody = (key: TemplateKey) => TEMPLATE_DEFINITIONS[key].body;
 
 export interface DutyMessageInput {
+    rules?: TimingRules;
     name: string;
     date: string;
     startTime: string;
@@ -46,7 +47,7 @@ function dutyVars(input: DutyMessageInput): Record<string, string> {
 export function todayReminder(input: DutyMessageInput, template = defaultBody('PRIBADI_HARI_H')): string {
     return renderTemplate(template, {
         ...dutyVars(input),
-        batas_konfirmasi: formatWitTime(getWindow(input.date, input.startTime).deadlineAt),
+        batas_konfirmasi: formatWitTime(getWindow(input.date, input.startTime, null, input.rules).deadlineAt),
     });
 }
 
@@ -57,8 +58,8 @@ export function tomorrowReminder(
 ): string {
     return renderTemplate(template, {
         ...dutyVars(input),
-        absen_dibuka: formatWitTime(getWindow(input.date, input.startTime).opensAt),
-        batas_konfirmasi: formatWitTime(getWindow(input.date, input.startTime).confirmBy),
+        absen_dibuka: formatWitTime(getWindow(input.date, input.startTime, null, input.rules).opensAt),
+        batas_konfirmasi: formatWitTime(getWindow(input.date, input.startTime, null, input.rules).confirmBy),
     });
 }
 

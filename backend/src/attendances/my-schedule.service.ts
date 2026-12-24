@@ -19,7 +19,7 @@ import { DEFAULT_OFFICE_RADIUS_METERS } from './attendance.constants';
 import { MyAssignmentRecord, myAssignmentSelect } from './attendances.select';
 import { SubmitHadirDto } from './dto/submit-hadir.dto';
 import { SubmitIzinDto } from './dto/submit-izin.dto';
-import { formatWitTime, getWindow, resolveActions } from './utils/attendance-window';
+import { formatWitTime, getWindow, resolveActions, shiftEndInstant, timingSelect, type TimingRules } from './utils/attendance-window';
 import { detectImage } from './utils/image-type';
 import { SettingsService } from '../settings/settings.service';
 import { type AbsentAssignment, ScheduleSwapService, type SwapResult } from './schedule-swap.service';
@@ -41,7 +41,7 @@ interface PendingAssignment {
         startTime: string;
         endTime: string;
         categoryId: string;
-        category: { name: string };
+        category: { name: string } & TimingRules;
     };
 }
 
@@ -82,10 +82,22 @@ export class MyScheduleService {
             }),
         ]);
 
+        // Shift malam yang dimulai kemarin dan belum selesai tetap menjadi jadwal aktif.
+        const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+        const last = await this.prisma.scheduleAssignment.findFirst({
+            where: { userId, schedule: { date: yesterday } },
+            select: myAssignmentSelect,
+        });
+        const running =
+            last &&
+            last.schedule.endTime <= last.schedule.startTime &&
+            now < shiftEndInstant(fromDbDate(last.schedule.date), last.schedule.startTime, last.schedule.endTime);
+        const active = running ? last : upcoming;
+
         return {
             serverTime: now.toISOString(),
-            current: upcoming ? this.toView(upcoming, userId, now) : null,
-            history: past.map((record) => this.toView(record, userId, now)),
+            current: active ? this.toView(active, userId, now) : null,
+            history: past.filter((record) => record.id !== active?.id).map((record) => this.toView(record, userId, now)),
         };
     }
 
@@ -95,7 +107,7 @@ export class MyScheduleService {
         const now = this.clock.now();
         const date = fromDbDate(assignment.schedule.date);
 
-        const { confirmBy } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
+        const { confirmBy } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt, assignment.schedule.category);
         if (now >= confirmBy) {
             throw new BadRequestException('Batas konfirmasi sudah lewat.');
         }
@@ -120,10 +132,7 @@ export class MyScheduleService {
         if (!assignment.presenceConfirmedAt) {
             throw new BadRequestException('Konfirmasi kehadiran terlebih dahulu sebelum absen.');
         }
-        if (date !== this.clock.todayWit()) {
-            throw new BadRequestException('Absen hanya bisa dilakukan pada hari jaga.');
-        }
-        const { opensAt, deadlineAt } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
+        const { opensAt, deadlineAt } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt, assignment.schedule.category);
         if (now < opensAt) {
             throw new BadRequestException(`Absen dibuka pukul ${formatWitTime(opensAt)} WIT.`);
         }
@@ -177,7 +186,7 @@ export class MyScheduleService {
         if (assignment.presenceConfirmedAt) {
             throw new ConflictException('Izin tidak bisa diajukan setelah konfirmasi kehadiran.');
         }
-        const { confirmBy } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
+        const { confirmBy } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt, assignment.schedule.category);
         if (now >= confirmBy) {
             throw new BadRequestException('Batas konfirmasi sudah lewat.');
         }
@@ -262,7 +271,7 @@ export class MyScheduleService {
                         startTime: true,
                         endTime: true,
                         categoryId: true,
-                        category: { select: { name: true } },
+                        category: { select: { name: true, ...timingSelect } },
                     },
                 },
             },
@@ -344,7 +353,7 @@ export class MyScheduleService {
     private toView(record: MyAssignmentRecord, userId: string, now: Date) {
         const date = fromDbDate(record.schedule.date);
         const { startTime, endTime } = record.schedule;
-        const { opensAt, confirmBy, deadlineAt } = getWindow(date, startTime, record.deadlineAt);
+        const { opensAt, confirmBy, deadlineAt } = getWindow(date, startTime, record.deadlineAt, record.schedule.category);
 
         return {
             id: record.id,
@@ -376,6 +385,7 @@ export class MyScheduleService {
                     now,
                     record.deadlineAt,
                     record.presenceConfirmedAt !== null,
+                    record.schedule.category,
                 ),
                 opensAt: opensAt.toISOString(),
                 confirmBy: confirmBy.toISOString(),
