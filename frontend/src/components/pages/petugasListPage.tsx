@@ -1,6 +1,6 @@
 'use client';
 
-import { Download, FileUp } from 'lucide-react';
+import { Download, FileUp, ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import Alert from '@/components/atoms/alert';
 import Button from '@/components/atoms/button';
@@ -25,6 +25,7 @@ import { useScheduleActions } from '@/hooks/useScheduleActions';
 import { categoryService } from '@/lib/categoryService';
 import { downloadBlob } from '@/lib/download';
 import { userService } from '@/lib/userService';
+import { useRouter } from 'next/navigation';
 import type { Category, CategoryInput } from '@/types/category';
 import type { ImportResult, PetugasCredentials } from '@/types/petugas';
 import type { PublicUser } from '@/types/user';
@@ -44,6 +45,7 @@ type ModalState =
 export default function PetugasListPage() {
     const { user, error: authError } = useRequireAuth({ role: 'ADMIN' });
     const logout = useLogout();
+    const router = useRouter();
 
     const [searchInput, setSearchInput] = useState('');
     const [categoryId, setCategoryId] = useState('');
@@ -168,7 +170,17 @@ export default function PetugasListPage() {
         <AdminLayout userName={user.name} onLogout={logout}>
             <div className="mx-auto max-w-6xl space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-bold text-primary">Daftar Petugas</h1>
+                    <div>
+                        <button
+                            type="button"
+                            onClick={() => router.push('/admin/jadwal')}
+                            className="mb-1 flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-primary"
+                        >
+                            <ArrowLeft className="size-4" aria-hidden="true" />
+                            Kembali ke Jadwal
+                        </button>
+                        <h1 className="text-2xl font-bold text-primary">Daftar Petugas</h1>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                         <Button variant="secondary" onClick={() => openModal({ type: 'categories' })}>
                             Kelola Kategori
