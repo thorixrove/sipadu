@@ -51,6 +51,14 @@ export default function PetugasHomePage() {
         actions.clearError();
     }
 
+    async function handleConfirm() {
+        const current = schedule.data?.current;
+        if (!current) return;
+        setNotice(null);
+        const done = await actions.run(() => myScheduleService.confirmPresence(current.id));
+        if (done) setNotice('Konfirmasi kehadiran tersimpan. Lakukan absen HADIR saat jam jaga.');
+    }
+
     async function handleHadir(photo: Blob, coords: Coordinates) {
         const current = schedule.data?.current;
         if (!current) return;
@@ -108,6 +116,9 @@ export default function PetugasHomePage() {
                             <MyScheduleCard assignment={current} />
                             <ConfirmationCard
                                 assignment={current}
+                                onConfirm={handleConfirm}
+                                busy={actions.busy}
+                                error={modal === 'none' ? actions.error : null}
                                 onHadir={() => openModal('hadir')}
                                 onIzin={() => openModal('izin')}
                             />

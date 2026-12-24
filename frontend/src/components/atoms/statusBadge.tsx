@@ -8,8 +8,17 @@ const meta: Record<AttendanceStatus, { label: string; className: string }> = {
     MENUNGGU: { label: 'Belum Konfirmasi', className: 'bg-slate-100 text-slate-700' },
 };
 
-export default function StatusBadge({ status }: { status: AttendanceStatus }) {
-    const { label, className } = meta[status];
+interface StatusBadgeProps {
+    status: AttendanceStatus;
+    // Sudah menyatakan akan hadir tetapi belum absen.
+    confirmed?: boolean;
+}
+
+export default function StatusBadge({ status, confirmed = false }: StatusBadgeProps) {
+    const { label, className } =
+        status === 'MENUNGGU' && confirmed
+            ? { label: 'Sudah Konfirmasi', className: 'bg-sky-100 text-sky-800' }
+            : meta[status];
     return (
         <span
             className={cn(

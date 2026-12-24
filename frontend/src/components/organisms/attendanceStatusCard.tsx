@@ -17,7 +17,9 @@ export default function AttendanceStatusCard({ assignment }: { assignment: MyAss
                 <dl className="min-w-0 flex-1 divide-y divide-slate-100 text-sm">
                     <div className="flex items-center justify-between gap-3 py-2">
                         <dt className="text-slate-500">Status</dt>
-                        <dd><StatusBadge status={assignment.status} /></dd>
+                        <dd>
+                            <StatusBadge status={assignment.status} confirmed={assignment.presenceConfirmed} />
+                        </dd>
                     </div>
                     {assignment.checkedInAt && (
                         <div className="flex items-center justify-between gap-3 py-2">

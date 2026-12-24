@@ -14,6 +14,8 @@ export interface MyAssignment {
     startTime: string;
     endTime: string;
     status: AttendanceStatus;
+    // Petugas sudah menyatakan akan hadir (langkah 1), belum tentu sudah absen.
+    presenceConfirmed: boolean;
     izinReason: string | null;
     // Nama rekan yang diusulkan sebagai pengganti saat izin.
     replacement: string | null;

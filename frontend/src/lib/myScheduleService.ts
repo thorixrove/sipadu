@@ -4,6 +4,9 @@ import { apiRequest } from './apiClient';
 export const myScheduleService = {
     get: (): Promise<MySchedule> => apiRequest<MySchedule>('/my-schedule'),
 
+    confirmPresence: (id: string): Promise<{ id: string }> =>
+        apiRequest<{ id: string }>(`/my-schedule/${id}/konfirmasi`, { method: 'POST' }),
+
     submitHadir(id: string, photo: Blob, coords: Coordinates): Promise<{ id: string }> {
         const form = new FormData();
         form.append('latitude', String(coords.latitude));
