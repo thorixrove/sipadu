@@ -150,6 +150,10 @@ export default function PetugasListPage() {
     }
 
     async function handleDeleteCategory(category: Category) {
+        const agreed = window.confirm(
+            `Hapus kategori ${category.name}? ${category.petugasCount} petugas menjadi tanpa kategori dan jadwal mendatangnya ikut terhapus.`,
+        );
+        if (!agreed) return;
         const done = await actions.run(() => categoryService.remove(category.id));
         if (done && categoryId === category.id) changeFilter({ categoryId: '' });
     }

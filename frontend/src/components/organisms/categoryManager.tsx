@@ -193,13 +193,9 @@ export default function CategoryManager({ categories, onSave, onDelete, busy, er
                                             <Pencil className="size-4" aria-hidden="true" />
                                         </IconButton>
                                         <IconButton
-                                            label={
-                                                category.petugasCount > 0
-                                                    ? `${category.name} masih dipakai, tidak bisa dihapus`
-                                                    : `Hapus kategori ${category.name}`
-                                            }
+                                            label={`Hapus kategori ${category.name}`}
                                             tone="danger"
-                                            disabled={category.petugasCount > 0 || busy}
+                                            disabled={busy}
                                             onClick={() => onDelete(category)}
                                         >
                                             <Trash2 className="size-4" aria-hidden="true" />

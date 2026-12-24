@@ -36,6 +36,7 @@ export class CategoriesService {
 
     async findAll(): Promise<CategoryItem[]> {
         const rows = await this.prisma.category.findMany({
+            where: { deletedAt: null },
             orderBy: { name: 'asc' },
             include: { _count: { select: { users: true } } },
         });
@@ -60,17 +61,31 @@ export class CategoriesService {
         return toItem(updated, current._count.users);
     }
 
+    // Semua kategori bisa dihapus. Petugasnya menjadi tanpa kategori, jadwal mendatang dibuang,
+    // dan riwayat jadwal tetap disimpan (kategori hanya disembunyikan).
     async remove(id: string): Promise<{ message: string }> {
         const current = await this.findOrThrow(id);
-        if (current._count.users > 0) {
-            throw new ConflictException(
-                `Kategori masih dipakai ${current._count.users} petugas. Pindahkan petugasnya dulu.`,
-            );
-        }
-        if (current._count.schedules > 0) {
-            throw new ConflictException('Kategori sudah memiliki jadwal dan tidak bisa dihapus.');
-        }
-        await this.prisma.category.delete({ where: { id } });
+        const today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+        await this.prisma.$transaction(async (tx) => {
+            await tx.user.updateMany({ where: { categoryId: id }, data: { categoryId: null } });
+            await tx.schedule.deleteMany({
+                where: {
+                    categoryId: id,
+                    date: { gte: new Date(`${today}T00:00:00.000Z`) },
+                    assignments: { none: { attendance: { isNot: null } } },
+                },
+            });
+            if ((await tx.schedule.count({ where: { categoryId: id } })) === 0) {
+                await tx.category.delete({ where: { id } });
+                return;
+            }
+            // Nama diubah agar nama lama bisa dipakai lagi.
+            await tx.category.update({
+                where: { id },
+                data: { deletedAt: new Date(), name: `${current.name} (dihapus ${id.slice(0, 4)})` },
+            });
+        });
         return { message: 'Kategori berhasil dihapus.' };
     }
 
@@ -96,7 +111,7 @@ export class CategoriesService {
             where: { id },
             include: { _count: { select: { users: true, schedules: true } } },
         });
-        if (!found) throw new NotFoundException('Kategori tidak ditemukan.');
+        if (!found || found.deletedAt) throw new NotFoundException('Kategori tidak ditemukan.');
         return found;
     }
 
