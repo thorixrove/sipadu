@@ -59,6 +59,62 @@ function setup() {
     return { service, prisma, notifications, settings, swapper };
 }
 
+describe('MyScheduleService - rekan jaga', () => {
+    // Jadwal 24 Des: tasya (yang melihat), Amelia izin, wanna berjaga.
+    const record = (assignments: { userId: string; status: string; name: string }[]) => ({
+        id: 'a9',
+        status: 'MENUNGGU',
+        izinReason: null,
+        replacement: null,
+        autoPlotted: false,
+        deadlineAt: null,
+        attendance: null,
+        schedule: {
+            date: new Date('2026-12-24T00:00:00.000Z'),
+            startTime: '08:00',
+            endTime: '16:00',
+            assignments: assignments.map((item) => ({
+                userId: item.userId,
+                status: item.status,
+                user: { name: item.name },
+            })),
+        },
+    });
+
+    it('petugas yang izin atau tidak hadir tidak ditampilkan sebagai rekan', async () => {
+        const { service, prisma } = setup();
+        Object.assign(prisma.scheduleAssignment, { findMany: jest.fn().mockResolvedValue([]) });
+        prisma.scheduleAssignment.findFirst.mockResolvedValue(
+            record([
+                { userId: 'u1', status: 'MENUNGGU', name: 'tasya' },
+                { userId: 'u2', status: 'IZIN', name: 'Amelia' },
+                { userId: 'u3', status: 'MENUNGGU', name: 'wanna' },
+                { userId: 'u4', status: 'TIDAK_HADIR', name: 'Doni' },
+            ]),
+        );
+
+        const result = await service.get('u1');
+
+        expect(result.current?.partners).toEqual(['wanna']);
+    });
+
+    it('rekan yang sudah hadir atau masih menunggu tetap tampil', async () => {
+        const { service, prisma } = setup();
+        Object.assign(prisma.scheduleAssignment, { findMany: jest.fn().mockResolvedValue([]) });
+        prisma.scheduleAssignment.findFirst.mockResolvedValue(
+            record([
+                { userId: 'u1', status: 'MENUNGGU', name: 'tasya' },
+                { userId: 'u2', status: 'HADIR', name: 'Amelia' },
+                { userId: 'u3', status: 'MENUNGGU', name: 'wanna' },
+            ]),
+        );
+
+        const result = await service.get('u1');
+
+        expect(result.current?.partners).toEqual(['Amelia', 'wanna']);
+    });
+});
+
 describe('MyScheduleService - izin', () => {
     it('izin tanpa usulan: tersimpan dan admin diberi tahu', async () => {
         const { service, prisma, notifications } = setup();

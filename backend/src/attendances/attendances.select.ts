@@ -13,7 +13,7 @@ export const myAssignmentSelect = {
             date: true,
             startTime: true,
             endTime: true,
-            assignments: { select: { userId: true, user: { select: { name: true } } } },
+            assignments: { select: { userId: true, status: true, user: { select: { name: true } } } },
         },
     },
     attendance: { select: { checkedInAt: true } },

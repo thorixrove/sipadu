@@ -74,6 +74,11 @@ export function planNotifications(input: PlanInput): NewNotification[] {
         partners: assignments
             .filter((other) => other.scheduleId === assignment.scheduleId)
             .filter((other) => other.id !== assignment.id)
+            // Rekan yang izin atau tidak hadir sudah digantikan, jadi tidak disebut sebagai rekan jaga.
+            .filter(
+                (other) =>
+                    other.status !== AttendanceStatus.IZIN && other.status !== AttendanceStatus.TIDAK_HADIR,
+            )
             .map((other) => other.name),
         appUrl,
     });

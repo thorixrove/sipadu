@@ -330,8 +330,15 @@ export class MyScheduleService {
             izinReason: record.izinReason,
             replacement: record.replacement?.name ?? null,
             autoPlotted: record.autoPlotted,
+            // Hanya rekan yang benar-benar berjaga. Petugas yang izin atau tidak hadir sudah digantikan,
+            // jadi tidak ditampilkan lagi sebagai rekan.
             partners: record.schedule.assignments
                 .filter((assignment) => assignment.userId !== userId)
+                .filter(
+                    (assignment) =>
+                        assignment.status !== AttendanceStatus.IZIN &&
+                        assignment.status !== AttendanceStatus.TIDAK_HADIR,
+                )
                 .map((assignment) => assignment.user.name),
             checkedInAt: record.attendance?.checkedInAt ?? null,
             hasPhoto: record.attendance !== null,

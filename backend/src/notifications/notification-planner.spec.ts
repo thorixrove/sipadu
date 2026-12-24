@@ -106,6 +106,19 @@ describe('planNotifications', () => {
         expect(plan('09:00', [hasilTukar]).length).toBeGreaterThan(0);
     });
 
+    it('rekan jaga tidak memuat petugas yang izin atau tidak hadir; penggantinya tampil', () => {
+        const izin = assignment({ id: '2', name: 'Amelia', status: AttendanceStatus.IZIN });
+        const tidakHadir = assignment({ id: '3', name: 'Doni', status: AttendanceStatus.TIDAK_HADIR });
+        const pengganti = assignment({ id: '8', name: 'Rina', autoPlotted: true, deadlineAt: null });
+
+        const result = plan('07:00', [olivia, izin, tidakHadir, pengganti]);
+
+        const personal = result.find((r) => r.dedupeKey === 'pribadi:1:hari-h')!;
+        expect(personal.message).toContain('Rekan jaga: Rina');
+        expect(personal.message).not.toContain('Amelia');
+        expect(personal.message).not.toContain('Doni');
+    });
+
     it('dua kategori pada hari yang sama: pesan grup terpisah dan rekan jaga hanya dari kategori sama', () => {
         const rina = assignment({ id: '4', name: 'Rina', scheduleId: 'jadwal-2', category: 'PST' });
         const doni = assignment({ id: '5', name: 'Doni', scheduleId: 'jadwal-2', category: 'PST' });
