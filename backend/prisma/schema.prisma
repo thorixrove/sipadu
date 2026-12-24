@@ -99,6 +99,8 @@ model ScheduleAssignment {
   period        String
   status        AttendanceStatus @default(MENUNGGU)
   confirmedAt   DateTime?        @map("confirmed_at")
+  // Langkah 1: petugas menyatakan akan hadir. Absen (foto + lokasi) dilakukan terpisah saat jam jaga.
+  presenceConfirmedAt DateTime? @map("presence_confirmed_at")
   izinReason    String?          @map("izin_reason")
   createdAt     DateTime         @default(now()) @map("created_at")
   schedule      Schedule         @relation(fields: [scheduleId], references: [id], onDelete: Cascade)

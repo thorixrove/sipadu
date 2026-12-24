@@ -169,6 +169,7 @@ export class SchedulesService {
                 userId: dto.userId,
                 status: AttendanceStatus.MENUNGGU,
                 confirmedAt: null,
+                presenceConfirmedAt: null,
                 izinReason: null,
                 replacementId: null,
             },

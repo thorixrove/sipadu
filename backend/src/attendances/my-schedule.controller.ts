@@ -36,6 +36,12 @@ export class MyScheduleController {
         return this.mySchedule.replacementCandidates(user.id, id);
     }
 
+    @Post(':id/konfirmasi')
+    @HttpCode(200)
+    confirm(@CurrentUser() user: AuthUser, @Param('id', ParseIdPipe) id: string) {
+        return this.mySchedule.confirmPresence(user.id, id);
+    }
+
     @Post(':id/hadir')
     @HttpCode(200)
     @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: MAX_PHOTO_BYTES } }))

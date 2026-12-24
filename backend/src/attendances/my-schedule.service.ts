@@ -89,6 +89,24 @@ export class MyScheduleService {
         };
     }
 
+    // Langkah 1: menyatakan akan hadir. Status tetap MENUNGGU sampai absen foto + lokasi.
+    async confirmPresence(userId: string, id: string) {
+        const assignment = await this.findOwnPending(userId, id);
+        const now = this.clock.now();
+        const date = fromDbDate(assignment.schedule.date);
+
+        const { deadlineAt } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
+        if (now >= deadlineAt) {
+            throw new BadRequestException('Batas konfirmasi sudah lewat.');
+        }
+
+        await this.prisma.scheduleAssignment.update({
+            where: { id },
+            data: { presenceConfirmedAt: now },
+        });
+        return { id, presenceConfirmed: true };
+    }
+
     async submitHadir(
         userId: string,
         id: string,
@@ -99,6 +117,9 @@ export class MyScheduleService {
         const now = this.clock.now();
         const date = fromDbDate(assignment.schedule.date);
 
+        if (!assignment.presenceConfirmedAt) {
+            throw new BadRequestException('Konfirmasi kehadiran terlebih dahulu sebelum absen.');
+        }
         if (date !== this.clock.todayWit()) {
             throw new BadRequestException('Absen hanya bisa dilakukan pada hari jaga.');
         }
@@ -230,6 +251,7 @@ export class MyScheduleService {
                 scheduleId: true,
                 period: true,
                 deadlineAt: true,
+                presenceConfirmedAt: true,
                 user: { select: { name: true } },
                 schedule: {
                     select: {
@@ -327,6 +349,7 @@ export class MyScheduleService {
             startTime,
             endTime,
             status: record.status,
+            presenceConfirmed: record.presenceConfirmedAt !== null,
             izinReason: record.izinReason,
             replacement: record.replacement?.name ?? null,
             autoPlotted: record.autoPlotted,

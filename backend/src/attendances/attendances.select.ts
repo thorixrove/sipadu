@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 export const myAssignmentSelect = {
     id: true,
     status: true,
+    presenceConfirmedAt: true,
     izinReason: true,
     replacement: { select: { name: true } },
     autoPlotted: true,
