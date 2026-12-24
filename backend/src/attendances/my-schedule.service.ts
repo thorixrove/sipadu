@@ -174,6 +174,9 @@ export class MyScheduleService {
         const now = this.clock.now();
         const date = fromDbDate(assignment.schedule.date);
 
+        if (assignment.presenceConfirmedAt) {
+            throw new ConflictException('Izin tidak bisa diajukan setelah konfirmasi kehadiran.');
+        }
         const { deadlineAt } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
         if (now >= deadlineAt) {
             throw new BadRequestException('Batas konfirmasi sudah lewat.');
