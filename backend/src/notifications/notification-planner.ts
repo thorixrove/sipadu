@@ -1,6 +1,6 @@
 import { AttendanceStatus, NotificationType } from '@prisma/client';
 import { isPastDeadline, witInstant, type TimingRules } from '../attendances/utils/attendance-window';
-import { REMIND_BEFORE_START_MINUTES, TOMORROW_REMINDER_TIME } from './notification.constants';
+import { REMIND_BEFORE_START_MINUTES } from './notification.constants';
 import { groupSchedule, todayReminder, tomorrowReminder } from './message-templates';
 import type { TemplateKey } from './message-template-defaults';
 
@@ -141,9 +141,10 @@ export function planNotifications(input: PlanInput): NewNotification[] {
         }
     }
 
-    if (minutes >= toMinutes(TOMORROW_REMINDER_TIME)) {
-        for (const assignment of namesOn(tomorrow)) {
-            if (!assignment.isActive || assignment.status !== AttendanceStatus.MENUNGGU) continue;
+    // Pengingat H-1 dikirim setelah jam selesai kerja kategorinya.
+    for (const assignment of namesOn(tomorrow)) {
+        if (minutes < toMinutes(assignment.endTime)) continue;
+        if (assignment.isActive && assignment.status === AttendanceStatus.MENUNGGU) {
             result.push({
                 userId: assignment.userId,
                 type: NotificationType.JADWAL_PRIBADI,
