@@ -17,7 +17,7 @@ import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useScheduleActions } from '@/hooks/useScheduleActions';
 import { myScheduleService } from '@/lib/myScheduleService';
 import type { Coordinates, ReplacementOption } from '@/types/mySchedule';
-import { formatDateLong } from '@/lib/date';
+import { formatDateLong, todayWit } from '@/lib/date';
 
 
 type ModalType = 'none' | 'hadir' | 'izin';
@@ -95,9 +95,8 @@ export default function PetugasHomePage() {
             <div className="space-y-4">
                 <div>
                     <h1 className="text-xl font-bold text-slate-900">Halo, {user.name}!</h1>
-                    <p className="text-sm text-slate-600">
-                        Selamat datang di Sistem Informasi Penjadwalan Petugas Terpadu (SIPADU)
-                    </p>
+                    <p className="text-sm text-slate-600">Pantau jadwal dan kehadiran Anda hari ini.</p>
+                    <p className="mt-3 text-sm font-semibold text-slate-900">{formatDateLong(todayWit())}</p>
                 </div>
 
                 {notice && <Alert variant="success">{notice}</Alert>}
@@ -114,15 +113,17 @@ export default function PetugasHomePage() {
                     {current && (
                         <div className="space-y-4">
                             <MyScheduleCard assignment={current} />
-                            <ConfirmationCard
-                                assignment={current}
-                                onConfirm={handleConfirm}
-                                busy={actions.busy}
-                                error={modal === 'none' ? actions.error : null}
-                                onHadir={() => openModal('hadir')}
-                                onIzin={() => openModal('izin')}
-                            />
-                            <AttendanceStatusCard assignment={current} />
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <ConfirmationCard
+                                    assignment={current}
+                                    onConfirm={handleConfirm}
+                                    busy={actions.busy}
+                                    error={modal === 'none' ? actions.error : null}
+                                    onHadir={() => openModal('hadir')}
+                                    onIzin={() => openModal('izin')}
+                                />
+                                <AttendanceStatusCard assignment={current} />
+                            </div>
                         </div>
                     )}
 

@@ -1,30 +1,36 @@
-import { CalendarDays, Clock, Users } from 'lucide-react';
-import InfoTile from '@/components/molecules/infoTile';
+import { Clock, Users } from 'lucide-react';
 import { formatDateLong } from '@/lib/date';
 import { relativeDayLabel } from '@/lib/dayLabel';
 import type { MyAssignment } from '@/types/mySchedule';
 
 export default function MyScheduleCard({ assignment }: { assignment: MyAssignment }) {
     const label = relativeDayLabel(assignment.date);
-    const isRelative = label === 'HARI INI' || label === 'BESOK';
+    const relative = label === 'HARI INI' ? 'Hari Ini' : label === 'BESOK' ? 'Besok' : null;
     const time = `${assignment.startTime.replace(':', '.')} - ${assignment.endTime.replace(':', '.')}`;
-    const partners =
-        assignment.partners.length > 0 ? assignment.partners.join(', ') : 'Berjaga sendiri';
+    const partners = assignment.partners.join(', ') || 'Berjaga sendiri';
+    const chip = 'flex items-center gap-3 rounded-2xl bg-white px-5 py-3 text-slate-900';
 
     return (
-        <section className="overflow-hidden rounded-2xl bg-white shadow-sm" aria-labelledby="schedule-title">
-            <div className="bg-navy px-4 py-3 text-white">
-                <h2 id="schedule-title" className="text-xs font-semibold tracking-widest text-white/80">
-                    {isRelative ? `JADWAL JAGA ANDA ${label}` : 'JADWAL JAGA ANDA'}
-                </h2>
-                <p className="mt-1 flex items-center gap-2 text-lg font-bold">
-                    <CalendarDays className="size-5 shrink-0" aria-hidden="true" />
-                    {formatDateLong(assignment.date)}
-                </p>
-            </div>
-            <div className="grid gap-3 p-4 sm:grid-cols-2">
-                <InfoTile icon={Clock} label="Jam jaga" value={time} />
-                <InfoTile icon={Users} label="Bersama" value={partners} />
+        <section
+            className="rounded-3xl bg-linear-to-br from-primary to-navy p-5 text-center text-white shadow-xl shadow-primary/20 sm:p-7"
+            aria-labelledby="schedule-title"
+        >
+            <h2 id="schedule-title" className="text-xl font-bold sm:text-2xl">
+                Jadwal Jaga Anda {relative}
+            </h2>
+            <p className="mt-1 text-sm text-white/80">{formatDateLong(assignment.date)}</p>
+            <div className="mt-4 flex flex-col justify-center gap-3 sm:flex-row">
+                <div className={chip}>
+                    <Users className="size-6 shrink-0 text-primary" aria-hidden="true" />
+                    <p className="text-left text-xs text-slate-500">
+                        Jaga bersama
+                        <span className="block text-sm font-bold text-slate-900">{partners}</span>
+                    </p>
+                </div>
+                <div className={chip}>
+                    <Clock className="size-6 shrink-0 text-primary" aria-hidden="true" />
+                    <p className="text-sm font-bold">{time}</p>
+                </div>
             </div>
         </section>
     );

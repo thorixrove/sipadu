@@ -24,3 +24,10 @@ input::-ms-reveal,
 input::-ms-clear {
   display: none;
 }
+
+/* Layar desktop lebar: perbesar halaman petugas 125%. */
+@media (min-width: 1600px) {
+  html:has([data-layout='dashboard']) {
+    font-size: 125%;
+  }
+}

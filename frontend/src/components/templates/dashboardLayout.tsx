@@ -18,9 +18,9 @@ export default function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   return (
-    <div className="min-h-screen bg-surface">
+    <div data-layout="dashboard" className="min-h-screen bg-linear-to-br from-sky-100 via-slate-50 to-blue-200">
       <TopBar title={title} userName={userName} roleLabel={roleLabel} onLogout={onLogout} />
-      <main className="mx-auto max-w-8xl p-4 sm:p-6">{children}</main>
+      <main className="mx-auto max-w-[96rem] p-4 sm:p-6 lg:px-8">{children}</main>
     </div>
   );
 }

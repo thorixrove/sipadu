@@ -1,9 +1,9 @@
-import { Info } from 'lucide-react';
+import { CircleCheck, FilePenLine, Info } from 'lucide-react';
 import ActionButton from '@/components/atoms/actionButton';
 import Alert from '@/components/atoms/alert';
+import ConfirmedNotice from '@/components/organisms/confirmedNotice';
 import { formatTimeWit } from '@/lib/date';
 import type { MyAssignment } from '@/types/mySchedule';
-import ConfirmedNotice from '@/components/organisms/confirmedNotice';
 
 interface ConfirmationCardProps {
     assignment: MyAssignment;
@@ -14,62 +14,53 @@ interface ConfirmationCardProps {
     onIzin: () => void;
 }
 
-export default function ConfirmationCard({
-    assignment,
-    busy,
-    error,
-    onConfirm,
-    onHadir,
-    onIzin,
-}: ConfirmationCardProps) {
-    const { actions, presenceConfirmed } = assignment;
-    const confirmed = !actions.canHadir && !actions.canIzin && assignment.status !== 'MENUNGGU';
+export default function ConfirmationCard(props: ConfirmationCardProps) {
+    const { assignment, busy, error, onConfirm, onHadir, onIzin } = props;
+    const { actions, presenceConfirmed, status, autoPlotted } = assignment;
 
-    if (confirmed) return <ConfirmedNotice status={assignment.status} />;
+    if (status !== 'MENUNGGU') return <ConfirmedNotice status={status} />;
+
+    // canIzin dari server = masih menunggu dan belum lewat batas.
+    const open = actions.canIzin;
+    const deadline = formatTimeWit(actions.deadlineAt);
+    const hint = !open
+        ? 'Batas konfirmasi sudah lewat.'
+        : presenceConfirmed
+            ? `Isi absen pada hari jaga pukul ${formatTimeWit(actions.opensAt)} - ${deadline} WIT.`
+            : `Konfirmasi atau ajukan izin sebelum pukul ${deadline} WIT pada hari jaga.`;
 
     return (
-        <section
-            className="space-y-3 rounded-2xl bg-white p-4 shadow-sm"
-            aria-labelledby="confirm-title"
-        >
-            <h2 id="confirm-title" className="text-center text-lg font-semibold text-slate-900">
+        <section className="space-y-4 rounded-3xl bg-white p-5 shadow-sm" aria-labelledby="confirm-title">
+            <h2 id="confirm-title" className="text-center text-lg font-bold text-slate-900">
                 Konfirmasi Kehadiran
             </h2>
-            <div className={presenceConfirmed ? 'grid gap-3' : 'grid grid-cols-2 gap-3'}>
-                {presenceConfirmed ? (
-                    <ActionButton tone="success" onClick={onHadir} disabled={!actions.canHadir}>
-                        HADIR
-                    </ActionButton>
-                ) : (
-                    // canIzin = masih menunggu dan belum lewat batas, syarat yang sama untuk konfirmasi.
-                    <ActionButton tone="success" onClick={onConfirm} disabled={!actions.canIzin || busy}>
-                        {busy ? 'MENYIMPAN...' : 'KONFIRMASI KEHADIRAN'}
-                    </ActionButton>
-                )}
-                {!presenceConfirmed && (
-                    <ActionButton tone="warning" onClick={onIzin} disabled={!actions.canIzin}>
-                        IZIN
-                    </ActionButton>
-                )}
+            <div className="grid grid-cols-2 gap-3">
+                <ActionButton
+                    tone="primary"
+                    onClick={presenceConfirmed ? onHadir : onConfirm}
+                    disabled={presenceConfirmed ? !actions.canHadir : !open || busy}
+                >
+                    <CircleCheck className="size-6" aria-hidden="true" />
+                    {presenceConfirmed ? 'Hadir' : busy ? 'Menyimpan...' : 'Konfirmasi Hadir'}
+                </ActionButton>
+                <ActionButton tone="secondary" onClick={onIzin} disabled={presenceConfirmed || !open}>
+                    <FilePenLine className="size-6" aria-hidden="true" />
+                    Izin
+                </ActionButton>
             </div>
-            <p className="flex items-start gap-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-slate-700">
-                <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p className="flex items-start gap-2 text-sm text-slate-600">
+                <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>
-                    Konfirmasi dan absen HADIR paling lambat pukul {formatTimeWit(actions.deadlineAt)} WIT pada
-                    hari jaga. {presenceConfirmed ? 'Jika belum absen HADIR' : 'Jika belum absen HADIR atau mengajukan IZIN'} sampai batas itu, status otomatis menjadi{' '}
-                    <strong>Tidak Hadir</strong> dan posisi jaga Anda ditukar otomatis dengan petugas lain yang belum berjaga.
+                    {hint}
+                    {open && (
+                        <span className="block">
+                            Jika belum absen sampai batas itu, status menjadi{' '}
+                            <strong className="text-danger">Tidak Hadir</strong>.
+                        </span>
+                    )}
                 </span>
             </p>
-            {assignment.autoPlotted && (
-                <p className="text-center text-sm font-medium text-slate-700">
-                    Jadwal ini diatur otomatis oleh sistem: menggantikan petugas yang izin atau tidak hadir, atau hasil tukar jadwal Anda.
-                </p>
-            )}
-            {presenceConfirmed && !actions.canHadir && actions.canIzin && (
-                <p className="text-center text-sm text-slate-600">
-                    Absen dibuka pukul {formatTimeWit(actions.opensAt)} WIT pada hari jaga.
-                </p>
-            )}
+            {autoPlotted && <p className="text-xs text-slate-500">Jadwal ini diatur otomatis oleh sistem.</p>}
             {error && <Alert>{error}</Alert>}
         </section>
     );
