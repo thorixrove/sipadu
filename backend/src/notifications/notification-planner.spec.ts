@@ -98,7 +98,8 @@ describe('planNotifications', () => {
 
     it('pengganti hasil plotting otomatis tidak diberi pengingat biasa', () => {
         const pengganti = assignment({ id: '6', name: 'Rina', autoPlotted: true, deadlineAt: at(TODAY, '12:00:00') });
-        expect(plan('09:00', [pengganti])).toEqual([]);
+        // Hanya pesan grup, tanpa pengingat pribadi.
+        expect(plan('09:00', [pengganti]).map((item) => item.userId)).toEqual([null]);
     });
 
     it('hasil tukar jadwal untuk tanggal mendatang (tanpa batas khusus) tetap diberi pengingat biasa', () => {

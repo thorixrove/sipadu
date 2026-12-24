@@ -53,6 +53,7 @@ export class AttendanceSweeperService {
                 period: true,
                 autoPlotted: true,
                 deadlineAt: true,
+                presenceConfirmedAt: true,
                 user: { select: { name: true } },
                 schedule: {
                     select: {
@@ -73,6 +74,7 @@ export class AttendanceSweeperService {
                 item.schedule.startTime,
                 now,
                 item.deadlineAt,
+                item.presenceConfirmedAt !== null,
             ),
         );
 

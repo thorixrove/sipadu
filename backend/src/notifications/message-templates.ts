@@ -58,6 +58,7 @@ export function tomorrowReminder(
     return renderTemplate(template, {
         ...dutyVars(input),
         absen_dibuka: formatWitTime(getWindow(input.date, input.startTime).opensAt),
+        batas_konfirmasi: formatWitTime(getWindow(input.date, input.startTime).confirmBy),
     });
 }
 

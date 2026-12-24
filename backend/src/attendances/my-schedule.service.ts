@@ -95,8 +95,8 @@ export class MyScheduleService {
         const now = this.clock.now();
         const date = fromDbDate(assignment.schedule.date);
 
-        const { deadlineAt } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
-        if (now >= deadlineAt) {
+        const { confirmBy } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
+        if (now >= confirmBy) {
             throw new BadRequestException('Batas konfirmasi sudah lewat.');
         }
 
@@ -129,7 +129,7 @@ export class MyScheduleService {
         }
         if (now >= deadlineAt) {
             throw new BadRequestException(
-                `Batas konfirmasi (${formatWitTime(deadlineAt)} WIT) sudah lewat.`,
+                `Batas absen (${formatWitTime(deadlineAt)} WIT) sudah lewat.`,
             );
         }
 
@@ -177,8 +177,8 @@ export class MyScheduleService {
         if (assignment.presenceConfirmedAt) {
             throw new ConflictException('Izin tidak bisa diajukan setelah konfirmasi kehadiran.');
         }
-        const { deadlineAt } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
-        if (now >= deadlineAt) {
+        const { confirmBy } = getWindow(date, assignment.schedule.startTime, assignment.deadlineAt);
+        if (now >= confirmBy) {
             throw new BadRequestException('Batas konfirmasi sudah lewat.');
         }
 
@@ -344,7 +344,7 @@ export class MyScheduleService {
     private toView(record: MyAssignmentRecord, userId: string, now: Date) {
         const date = fromDbDate(record.schedule.date);
         const { startTime, endTime } = record.schedule;
-        const { opensAt, deadlineAt } = getWindow(date, startTime, record.deadlineAt);
+        const { opensAt, confirmBy, deadlineAt } = getWindow(date, startTime, record.deadlineAt);
 
         return {
             id: record.id,
@@ -369,8 +369,16 @@ export class MyScheduleService {
             checkedInAt: record.attendance?.checkedInAt ?? null,
             hasPhoto: record.attendance !== null,
             actions: {
-                ...resolveActions(record.status, date, startTime, now, record.deadlineAt),
+                ...resolveActions(
+                    record.status,
+                    date,
+                    startTime,
+                    now,
+                    record.deadlineAt,
+                    record.presenceConfirmedAt !== null,
+                ),
                 opensAt: opensAt.toISOString(),
+                confirmBy: confirmBy.toISOString(),
                 deadlineAt: deadlineAt.toISOString(),
             },
         };

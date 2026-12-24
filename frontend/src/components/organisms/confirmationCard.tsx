@@ -27,7 +27,7 @@ export default function ConfirmationCard(props: ConfirmationCardProps) {
         ? 'Batas konfirmasi sudah lewat.'
         : presenceConfirmed
             ? `Isi absen pada hari jaga pukul ${formatTimeWit(actions.opensAt)} - ${deadline} WIT.`
-            : `Konfirmasi atau ajukan izin sebelum pukul ${deadline} WIT pada hari jaga.`;
+            : `Konfirmasi atau ajukan izin sebelum pukul ${formatTimeWit(actions.confirmBy)} WIT pada hari jaga.`;
 
     return (
         <section className="space-y-4 rounded-3xl bg-white p-5 shadow-sm" aria-labelledby="confirm-title">
@@ -54,7 +54,7 @@ export default function ConfirmationCard(props: ConfirmationCardProps) {
                     {hint}
                     {open && (
                         <span className="block">
-                            Jika belum absen sampai batas itu, status menjadi{' '}
+                            {presenceConfirmed ? 'Jika belum absen' : 'Jika belum konfirmasi'} sampai batas itu, status menjadi{' '}
                             <strong className="text-danger">Tidak Hadir</strong>.
                         </span>
                     )}

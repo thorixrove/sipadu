@@ -1,11 +1,19 @@
 import { AttendanceStatus } from '@prisma/client';
-import { DEADLINE_AFTER_START_MINUTES, OPENS_BEFORE_START_MINUTES } from '../attendance.constants';
+import {
+    CONFIRM_BEFORE_START_MINUTES,
+    DEADLINE_AFTER_START_MINUTES,
+    OPENS_BEFORE_START_MINUTES,
+    REPLACEMENT_CONFIRM_MINUTES,
+} from '../attendance.constants';
 
 const MINUTE_MS = 60_000;
 const WIT_OFFSET_MS = 9 * 60 * MINUTE_MS;
 
 export interface AttendanceWindow {
     opensAt: Date;
+    // Batas konfirmasi atau izin.
+    confirmBy: Date;
+    // Batas absen HADIR.
     deadlineAt: Date;
 }
 
@@ -39,10 +47,21 @@ export function getWindow(
     deadlineOverride?: Date | null,
 ): AttendanceWindow {
     const start = witInstant(date, startTime).getTime();
+    const normalDeadline = start + deadlineAfterStartMinutes * MINUTE_MS;
     return {
         opensAt: new Date(start - OPENS_BEFORE_START_MINUTES * MINUTE_MS),
-        deadlineAt: deadlineOverride ?? new Date(start + deadlineAfterStartMinutes * MINUTE_MS),
+        confirmBy: deadlineOverride ?? new Date(start - CONFIRM_BEFORE_START_MINUTES * MINUTE_MS),
+        // Pengganti yang ditunjuk terlambat tetap punya waktu absen sampai batas khususnya.
+        deadlineAt: new Date(Math.max(normalDeadline, deadlineOverride?.getTime() ?? 0)),
     };
+}
+
+// Petugas yang ditambahkan admin pada hari jaga setelah batas konfirmasi diberi batas khusus,
+// agar tidak langsung dinyatakan Tidak Hadir.
+export function lateConfirmDeadline(date: string, startTime: string, now: Date = new Date()): Date | null {
+    const today = new Date(now.getTime() + WIT_OFFSET_MS).toISOString().slice(0, 10);
+    if (date !== today || now < getWindow(date, startTime).confirmBy) return null;
+    return new Date(now.getTime() + REPLACEMENT_CONFIRM_MINUTES * MINUTE_MS);
 }
 
 export function isPastDeadline(
@@ -50,8 +69,10 @@ export function isPastDeadline(
     startTime: string,
     now: Date,
     deadlineOverride?: Date | null,
+    confirmed = true,
 ): boolean {
-    return now.getTime() >= getWindow(date, startTime, deadlineOverride).deadlineAt.getTime();
+    const window = getWindow(date, startTime, deadlineOverride);
+    return now.getTime() >= (confirmed ? window.deadlineAt : window.confirmBy).getTime();
 }
 
 // Jam (HH.mm) menurut WIT.
@@ -65,6 +86,7 @@ export function resolveActions(
     startTime: string,
     now: Date,
     deadlineOverride?: Date | null,
+    confirmed = false,
 ): AllowedActions {
     if (status === AttendanceStatus.TIDAK_HADIR) {
         return {
@@ -77,12 +99,12 @@ export function resolveActions(
         return { canHadir: false, canIzin: false, message: 'Anda sudah mengonfirmasi jadwal ini.' };
     }
 
-    const { opensAt, deadlineAt } = getWindow(date, startTime, deadlineOverride);
-    if (now.getTime() >= deadlineAt.getTime()) {
+    const { opensAt, confirmBy, deadlineAt } = getWindow(date, startTime, deadlineOverride);
+    if (now.getTime() >= (confirmed ? deadlineAt : confirmBy).getTime()) {
         return { canHadir: false, canIzin: false, message: 'Batas konfirmasi sudah lewat.' };
     }
 
-    const canHadir = now.getTime() >= opensAt.getTime();
+    const canHadir = confirmed && now.getTime() >= opensAt.getTime();
     return {
         canHadir,
         canIzin: true,

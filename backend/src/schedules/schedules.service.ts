@@ -20,6 +20,7 @@ import { QuerySchedulesDto } from './dto/query-schedules.dto';
 import { ReplaceAssignmentDto } from './dto/replace-assignment.dto';
 import { ResetScheduleDto } from './dto/reset-schedule.dto';
 import { AssignmentRecord, assignmentSelect } from './schedules.select';
+import { lateConfirmDeadline } from '../attendances/utils/attendance-window';
 
 export interface ScheduleRow {
     id: string;
@@ -115,6 +116,7 @@ export class SchedulesService {
         const created = await this.prisma.scheduleAssignment.create({
             data: {
                 period,
+                deadlineAt: lateConfirmDeadline(dto.date, category.startTime) ?? undefined,
                 user: { connect: { id: dto.userId } },
                 schedule: {
                     connectOrCreate: {
@@ -139,7 +141,7 @@ export class SchedulesService {
                 userId: true,
                 period: true,
                 scheduleId: true,
-                schedule: { select: { categoryId: true, date: true } },
+                schedule: { select: { categoryId: true, date: true, startTime: true } },
                 attendance: { select: { id: true } },
             },
         });
@@ -170,6 +172,7 @@ export class SchedulesService {
                 status: AttendanceStatus.MENUNGGU,
                 confirmedAt: null,
                 presenceConfirmedAt: null,
+                deadlineAt: lateConfirmDeadline(fromDbDate(current.schedule.date), current.schedule.startTime),
                 izinReason: null,
                 replacementId: null,
             },

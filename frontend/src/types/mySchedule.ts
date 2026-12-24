@@ -5,6 +5,7 @@ export interface AllowedActions {
     canIzin: boolean;
     message: string | null;
     opensAt: string;
+    confirmBy: string;
     deadlineAt: string;
 }
 

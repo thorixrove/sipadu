@@ -56,7 +56,7 @@ export default function PetugasHomePage() {
         if (!current) return;
         setNotice(null);
         const done = await actions.run(() => myScheduleService.confirmPresence(current.id));
-        if (done) setNotice('Konfirmasi kehadiran tersimpan. Lakukan absen HADIR saat jam jaga.');
+        if (done) setNotice('Konfirmasi kehadiran tersimpan. Lakukan absen ke Hadiran saat jam jaga.');
     }
 
     async function handleHadir(photo: Blob, coords: Coordinates) {

@@ -243,7 +243,7 @@ export class ScheduleSwapService {
                         endTime: absent.schedule.endTime,
                         movedDate: swap.moved.date,
                         deadlineAt:
-                            swap.deadlineAt ?? getWindow(date, absent.schedule.startTime).deadlineAt,
+                            swap.deadlineAt ?? getWindow(date, absent.schedule.startTime).confirmBy,
                         appUrl: this.appUrl,
                     },
                     replacementTemplate,

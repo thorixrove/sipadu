@@ -12,6 +12,9 @@ export const DEADLINE_AFTER_START_MINUTES = 180;
 // NILAI BAWAAN (bisa diubah admin). Waktu konfirmasi untuk petugas pengganti hasil plotting otomatis (dihitung sejak ditunjuk).
 export const REPLACEMENT_CONFIRM_MINUTES = 60;
 
+// Konfirmasi (atau Izin) paling lambat sekian menit SEBELUM jam masuk.
+export const CONFIRM_BEFORE_START_MINUTES = 180;
+
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const DEFAULT_OFFICE_RADIUS_METERS = 300;
 export const SWEEP_MIN_INTERVAL_MS = 60_000;

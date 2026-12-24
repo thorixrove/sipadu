@@ -54,7 +54,7 @@ describe('batas konfirmasi khusus (pengganti hasil plotting)', () => {
 
     it('pengganti masih boleh hadir setelah 11.00 selama batas khusus belum lewat', () => {
         const result = resolveActions(AttendanceStatus.MENUNGGU, DATE, '08:00', at('11:30:00'), override);
-        expect(result.canHadir).toBe(true);
+        expect(result.canHadir).toBe(false); // belum konfirmasi
         expect(result.canIzin).toBe(true);
     });
 });
@@ -63,19 +63,21 @@ describe('resolveActions', () => {
     const pending = AttendanceStatus.MENUNGGU;
 
     it('sebelum absen dibuka: hanya izin yang boleh, dengan pesan jam buka', () => {
-        const result = resolveActions(pending, DATE, '08:00', at('06:59:00'));
+        const result = resolveActions(pending, DATE, '08:00', at('06:59:00'), null, true);
         expect(result.canHadir).toBe(false);
         expect(result.canIzin).toBe(true);
         expect(result.message).toContain('07.00 WIT');
     });
 
     it('selama jendela: hadir dan izin boleh', () => {
-        const result = resolveActions(pending, DATE, '08:00', at('09:30:00'));
+        const result = resolveActions(pending, DATE, '08:00', at('09:30:00'), null, true);
         expect(result).toEqual({ canHadir: true, canIzin: true, message: null });
     });
 
     it('terlambat tapi sebelum batas (10.59) masih boleh hadir', () => {
-        expect(resolveActions(pending, DATE, '08:00', at('10:59:00')).canHadir).toBe(true);
+        expect(resolveActions(pending, DATE, '08:00', at('10:59:00'), null, true).canHadir).toBe(true);
+        // Tanpa konfirmasi, batasnya 05.00.
+        expect(resolveActions(pending, DATE, '08:00', at('05:00:00')).canIzin).toBe(false);
     });
 
     it('lewat batas: tidak ada aksi', () => {

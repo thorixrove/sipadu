@@ -102,7 +102,11 @@ export function planNotifications(input: PlanInput): NewNotification[] {
 
         // Satu pesan grup untuk setiap jadwal (tiap kategori punya jadwalnya sendiri).
         const bySchedule = new Map<string, PlanAssignment[]>();
-        for (const item of open) {
+        // Grup memuat semua yang masih berjaga, termasuk pengganti hasil plotting.
+        const onDuty = namesOn(today).filter(
+            (a) => a.status !== AttendanceStatus.TIDAK_HADIR && !isPastDeadline(a.date, a.startTime, now),
+        );
+        for (const item of onDuty) {
             bySchedule.set(item.scheduleId, [...(bySchedule.get(item.scheduleId) ?? []), item]);
         }
         if (groupTarget) {
